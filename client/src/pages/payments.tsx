@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +24,11 @@ import {
   BarChart3,
   Plus,
   Trash2,
+  Camera,
+  MessageSquare,
+  Sparkles,
+  Loader2,
+  Upload,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Payment, Member, InsertPayment } from "@shared/schema";
@@ -37,6 +43,15 @@ const CATEGORY_OPTIONS = {
   expense: ["운영비", "행사비", "장비구입", "기타지출"],
 };
 
+interface ParsedTransaction {
+  date: string;
+  amount: number;
+  vendor: string;
+  description: string;
+  flow: "income" | "expense";
+  category: string;
+}
+
 export default function Payments() {
   const { toast } = useToast();
   const [flow, setFlow] = useState<"income" | "expense">("income");
@@ -45,6 +60,11 @@ export default function Payments() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [description, setDescription] = useState("");
   const [memberId, setMemberId] = useState("");
+  const [paymentText, setPaymentText] = useState("");
+  const [isParsingReceipt, setIsParsingReceipt] = useState(false);
+  const [isParsingText, setIsParsingText] = useState(false);
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
@@ -61,9 +81,7 @@ export default function Payments() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
       toast({ title: "등록되었습니다" });
-      setAmount("");
-      setDescription("");
-      setMemberId("");
+      resetForm();
     },
     onError: () => {
       toast({ title: "등록에 실패했습니다", variant: "destructive" });
@@ -82,6 +100,70 @@ export default function Payments() {
       toast({ title: "삭제에 실패했습니다", variant: "destructive" });
     },
   });
+
+  const resetForm = () => {
+    setAmount("");
+    setDescription("");
+    setMemberId("");
+    setPaymentText("");
+    setReceiptPreview(null);
+  };
+
+  const applyParsedData = (parsed: ParsedTransaction) => {
+    setDate(parsed.date);
+    setAmount(String(parsed.amount));
+    setFlow(parsed.flow);
+    setCategory(parsed.category);
+    setDescription(parsed.vendor ? `${parsed.vendor} - ${parsed.description}` : parsed.description);
+    toast({ title: "AI가 정보를 추출했습니다. 확인 후 등록해주세요." });
+  };
+
+  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsParsingReceipt(true);
+    
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        setReceiptPreview(base64);
+
+        try {
+          const response = await apiRequest("POST", "/api/ai/parse-receipt", { image: base64 });
+          const parsed = await response.json() as ParsedTransaction;
+          applyParsedData(parsed);
+        } catch (error) {
+          toast({ title: "영수증 분석에 실패했습니다", variant: "destructive" });
+        } finally {
+          setIsParsingReceipt(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      setIsParsingReceipt(false);
+      toast({ title: "파일 읽기에 실패했습니다", variant: "destructive" });
+    }
+  };
+
+  const handleParseText = async () => {
+    if (!paymentText.trim()) {
+      toast({ title: "결제 문자를 입력해주세요", variant: "destructive" });
+      return;
+    }
+
+    setIsParsingText(true);
+    try {
+      const response = await apiRequest("POST", "/api/ai/parse-text", { text: paymentText });
+      const parsed = await response.json() as ParsedTransaction;
+      applyParsedData(parsed);
+    } catch (error) {
+      toast({ title: "문자 분석에 실패했습니다", variant: "destructive" });
+    } finally {
+      setIsParsingText(false);
+    }
+  };
 
   const handleSubmit = () => {
     if (!amount || Number(amount) <= 0) {
@@ -197,96 +279,217 @@ export default function Payments() {
               <h2 className="font-semibold">수입/지출 관리</h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm text-muted-foreground mb-1 block">날짜</label>
-                <Input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  data-testid="input-date"
-                />
-              </div>
-              <div>
-                <label className="text-sm text-muted-foreground mb-1 block">구분</label>
-                <Select
-                  value={flow}
-                  onValueChange={(v) => {
-                    setFlow(v as "income" | "expense");
-                    setCategory(CATEGORY_OPTIONS[v as "income" | "expense"][0]);
-                  }}
-                >
-                  <SelectTrigger data-testid="select-flow">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FLOW_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm text-muted-foreground mb-1 block">분류</label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger data-testid="select-category">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CATEGORY_OPTIONS[flow].map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm text-muted-foreground mb-1 block">금액</label>
-                <Input
-                  type="number"
-                  placeholder="금액"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  data-testid="input-amount"
-                />
-              </div>
-              {flow === "income" && (
-                <div className="sm:col-span-2">
-                  <label className="text-sm text-muted-foreground mb-1 block">회원 (선택)</label>
-                  <Select value={memberId} onValueChange={setMemberId}>
-                    <SelectTrigger data-testid="select-member">
-                      <SelectValue placeholder="회원 선택 (선택사항)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">선택 안함</SelectItem>
-                      {members.map((member) => (
-                        <SelectItem key={member.id} value={member.id}>
-                          {member.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            <Tabs defaultValue="manual" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="manual" data-testid="tab-manual">
+                  <Plus className="h-4 w-4 mr-1" />
+                  직접 입력
+                </TabsTrigger>
+                <TabsTrigger value="receipt" data-testid="tab-receipt">
+                  <Camera className="h-4 w-4 mr-1" />
+                  영수증
+                </TabsTrigger>
+                <TabsTrigger value="text" data-testid="tab-text">
+                  <MessageSquare className="h-4 w-4 mr-1" />
+                  결제 문자
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="receipt" className="space-y-4">
+                <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    ref={fileInputRef}
+                    onChange={handleReceiptUpload}
+                    data-testid="input-receipt-file"
+                  />
+                  {receiptPreview ? (
+                    <div className="space-y-3">
+                      <img 
+                        src={receiptPreview} 
+                        alt="영수증 미리보기" 
+                        className="max-h-48 mx-auto rounded-lg"
+                      />
+                      {isParsingReceipt && (
+                        <div className="flex items-center justify-center gap-2 text-primary">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm">AI가 영수증을 분석하고 있어요...</span>
+                        </div>
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isParsingReceipt}
+                      >
+                        다른 영수증 선택
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex justify-center">
+                        <div className="p-4 rounded-full bg-primary/10">
+                          <Camera className="h-8 w-8 text-primary" />
+                        </div>
+                      </div>
+                      <div>
+                        <p className="font-medium">영수증 사진을 업로드하세요</p>
+                        <p className="text-sm text-muted-foreground">
+                          AI가 날짜, 금액, 업체명을 자동으로 추출해요
+                        </p>
+                      </div>
+                      <Button onClick={() => fileInputRef.current?.click()} data-testid="button-upload-receipt">
+                        <Upload className="h-4 w-4 mr-2" />
+                        사진 선택
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="sm:col-span-2">
-                <label className="text-sm text-muted-foreground mb-1 block">내용</label>
-                <Textarea
-                  placeholder="예: 홍길동 1~6월 회비"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="resize-none"
-                  rows={2}
-                  data-testid="input-description"
-                />
+              </TabsContent>
+
+              <TabsContent value="text" className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-primary">
+                    <Sparkles className="h-4 w-4" />
+                    <span className="text-sm font-medium">AI 빠른 등록</span>
+                  </div>
+                  <Textarea
+                    placeholder="은행이나 카드사에서 온 결제 문자를 붙여넣으세요.&#10;예: [신한카드] 홍길동님 15,000원 결제 승인 (스타벅스) 01/05 14:30"
+                    value={paymentText}
+                    onChange={(e) => setPaymentText(e.target.value)}
+                    rows={4}
+                    data-testid="input-payment-text"
+                  />
+                  <Button 
+                    onClick={handleParseText}
+                    disabled={isParsingText || !paymentText.trim()}
+                    className="w-full"
+                    data-testid="button-parse-text"
+                  >
+                    {isParsingText ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        AI가 분석 중...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        AI로 자동 추출
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="manual">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1 block">날짜</label>
+                    <Input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      data-testid="input-date"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1 block">구분</label>
+                    <Select
+                      value={flow}
+                      onValueChange={(v) => {
+                        setFlow(v as "income" | "expense");
+                        setCategory(CATEGORY_OPTIONS[v as "income" | "expense"][0]);
+                      }}
+                    >
+                      <SelectTrigger data-testid="select-flow">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FLOW_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1 block">분류</label>
+                    <Select value={category} onValueChange={setCategory}>
+                      <SelectTrigger data-testid="select-category">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORY_OPTIONS[flow].map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-1 block">금액</label>
+                    <Input
+                      type="number"
+                      placeholder="금액"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      data-testid="input-amount"
+                    />
+                  </div>
+                  {flow === "income" && (
+                    <div className="sm:col-span-2">
+                      <label className="text-sm text-muted-foreground mb-1 block">회원 (선택)</label>
+                      <Select value={memberId} onValueChange={setMemberId}>
+                        <SelectTrigger data-testid="select-member">
+                          <SelectValue placeholder="회원 선택 (선택사항)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">선택 안함</SelectItem>
+                          {members.map((member) => (
+                            <SelectItem key={member.id} value={member.id}>
+                              {member.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-muted-foreground mb-1 block">내용</label>
+                    <Textarea
+                      placeholder="예: 홍길동 1~6월 회비"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="resize-none"
+                      rows={2}
+                      data-testid="input-description"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            {(amount || description) && (
+              <div className="mt-4 p-3 bg-muted/50 rounded-lg">
+                <p className="text-sm font-medium mb-2">등록 내용 미리보기</p>
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <Badge variant={flow === "income" ? "default" : "destructive"}>
+                    {flow === "income" ? "수입" : "지출"}
+                  </Badge>
+                  <span>{date}</span>
+                  <span>{category}</span>
+                  {amount && <span className="font-semibold">{formatCurrency(Number(amount))}</span>}
+                </div>
+                {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
               </div>
-            </div>
+            )}
 
             <Button
               onClick={handleSubmit}
-              disabled={createPayment.isPending}
+              disabled={createPayment.isPending || !amount}
               className="w-full mt-4"
               data-testid="button-submit"
             >

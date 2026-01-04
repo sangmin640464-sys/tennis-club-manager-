@@ -8,6 +8,7 @@ import {
   insertPaymentSchema,
   insertClubSettingsSchema,
 } from "@shared/schema";
+import { parseReceiptImage, parsePaymentText } from "./ai-parser";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -314,6 +315,34 @@ export async function registerRoutes(
       res.json(settings);
     } catch (error) {
       res.status(500).json({ error: "Failed to update settings" });
+    }
+  });
+
+  app.post("/api/ai/parse-receipt", async (req, res) => {
+    try {
+      const { image } = req.body;
+      if (!image) {
+        return res.status(400).json({ error: "Image is required" });
+      }
+      const result = await parseReceiptImage(image);
+      res.json(result);
+    } catch (error) {
+      console.error("Receipt parsing error:", error);
+      res.status(500).json({ error: "Failed to parse receipt" });
+    }
+  });
+
+  app.post("/api/ai/parse-text", async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+      const result = await parsePaymentText(text);
+      res.json(result);
+    } catch (error) {
+      console.error("Text parsing error:", error);
+      res.status(500).json({ error: "Failed to parse text" });
     }
   });
 
