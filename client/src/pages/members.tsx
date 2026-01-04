@@ -578,7 +578,7 @@ export default function Members() {
                 data-testid="button-sort-default"
               >
                 <Home className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                집명부
+                집행부
               </Button>
             </div>
 
