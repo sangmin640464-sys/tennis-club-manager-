@@ -495,10 +495,10 @@ export default function Members() {
                       </Badge>
                       <span className="text-xs text-muted-foreground flex-1 truncate">{member.phone}</span>
                       <Badge 
-                        variant={member.status === "납입완료" ? "secondary" : member.status === "미납" ? "destructive" : "outline"}
+                        variant={(getMemberValue(member, "status") as string).includes("완납") ? "secondary" : "outline"}
                         className="text-[10px] px-1.5 py-0"
                       >
-                        {member.status}
+                        {getMemberValue(member, "status") as string}
                       </Badge>
                     </div>
                   ))}

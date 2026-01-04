@@ -273,7 +273,12 @@ export async function registerRoutes(
             if (member) {
               const updatedData = { ...member, ...update.data };
               delete updatedData.id;
-              await storage.updateMember(update.id, updatedData);
+              const validation = insertMemberSchema.safeParse(updatedData);
+              if (!validation.success) {
+                results.push({ success: false, id: update.id, error: "Validation failed" });
+                continue;
+              }
+              await storage.updateMember(update.id, validation.data);
               results.push({ success: true, id: update.id });
             } else {
               results.push({ success: false, id: update.id, error: "Member not found" });
