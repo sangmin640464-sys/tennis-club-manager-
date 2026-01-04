@@ -450,85 +450,33 @@ export default function Members() {
               </div>
             ) : (
               <>
-                {/* Mobile Card View */}
+                {/* Mobile List View - Compact 1 line per member */}
                 <div className="lg:hidden divide-y">
                   {sortedMembers.map((member, index) => (
                     <div
                       key={member.id}
-                      className="p-4 space-y-3"
+                      className="flex items-center gap-2 px-3 py-2"
                       data-testid={`card-member-${member.id}`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Checkbox
-                            checked={selectedIds.has(member.id)}
-                            onCheckedChange={(checked) =>
-                              handleSelectOne(member.id, checked as boolean)
-                            }
-                          />
-                          <span className="text-sm text-muted-foreground w-6">{index + 1}</span>
-                          <span className="font-semibold text-lg">{member.name}</span>
-                          <Badge variant={getRoleBadgeVariant(member.role)} className="ml-1">
-                            {member.role}
-                          </Badge>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 text-sm pl-12">
-                        <div>
-                          <span className="text-muted-foreground">연락처</span>
-                          <p className="font-medium">{member.phone}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">출생년도</span>
-                          <p className="font-medium">{member.birthYear}</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">납부 방식</span>
-                          <Select
-                            value={member.paymentMethod}
-                            onValueChange={(value) =>
-                              handleInlineChange(member.id, "paymentMethod", value)
-                            }
-                          >
-                            <SelectTrigger className="h-8 mt-1 text-sm">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {PAYMENT_METHOD_OPTIONS.map((method) => (
-                                <SelectItem key={method} value={method}>
-                                  {method}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">상태</span>
-                          <Select
-                            value={member.status}
-                            onValueChange={(value) =>
-                              handleInlineChange(member.id, "status", value)
-                            }
-                          >
-                            <SelectTrigger className="h-8 mt-1 text-sm">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {STATUS_OPTIONS.map((status) => (
-                                <SelectItem key={status} value={status}>
-                                  {status}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between pl-12">
-                        <span className="text-muted-foreground text-sm">미납금</span>
-                        <span className="text-primary font-semibold text-lg">
-                          {formatCurrency(member.unpaidAmount)}
-                        </span>
-                      </div>
+                      <Checkbox
+                        checked={selectedIds.has(member.id)}
+                        onCheckedChange={(checked) =>
+                          handleSelectOne(member.id, checked as boolean)
+                        }
+                        className="h-4 w-4"
+                      />
+                      <span className="text-xs text-muted-foreground w-5 text-center">{index + 1}</span>
+                      <span className="font-medium text-sm w-14 truncate">{member.name}</span>
+                      <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px] px-1.5 py-0">
+                        {member.role}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground flex-1 truncate">{member.phone}</span>
+                      <Badge 
+                        variant={member.status === "납입완료" ? "secondary" : member.status === "미납" ? "destructive" : "outline"}
+                        className="text-[10px] px-1.5 py-0"
+                      >
+                        {member.status}
+                      </Badge>
                     </div>
                   ))}
                 </div>
