@@ -549,32 +549,35 @@ export default function Members() {
 
         <Card>
           <CardContent className="p-0">
-            <div className="flex flex-wrap items-center justify-end gap-3 p-5 border-b">
+            <div className="flex items-center justify-center sm:justify-end gap-2 p-3 sm:p-5 border-b">
               <Button
                 variant={sortMode === "name" ? "default" : "outline"}
                 size="sm"
+                className="text-xs sm:text-sm flex-1 sm:flex-none"
                 onClick={() => setSortMode("name")}
                 data-testid="button-sort-name"
               >
-                <ArrowUpDown className="h-4 w-4 mr-2" />
+                <ArrowUpDown className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 가나다순
               </Button>
               <Button
                 variant={sortMode === "age" ? "default" : "outline"}
                 size="sm"
+                className="text-xs sm:text-sm flex-1 sm:flex-none"
                 onClick={() => setSortMode("age")}
                 data-testid="button-sort-age"
               >
-                <Users className="h-4 w-4 mr-2" />
+                <Users className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 나이순
               </Button>
               <Button
                 variant={sortMode === "default" ? "default" : "outline"}
                 size="sm"
+                className="text-xs sm:text-sm flex-1 sm:flex-none"
                 onClick={() => setSortMode("default")}
                 data-testid="button-sort-default"
               >
-                <Home className="h-4 w-4 mr-2" />
+                <Home className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 집명부
               </Button>
             </div>
