@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,30 +107,41 @@ function MemberFormDialog({
   const { toast } = useToast();
   const isEditing = !!member;
 
+  const getDefaultValues = (): MemberFormValues => {
+    if (member) {
+      return {
+        name: member.name,
+        role: member.role,
+        phone: member.phone,
+        birthYear: member.birthYear,
+        points: member.points,
+        paymentMethod: member.paymentMethod,
+        unpaidAmount: member.unpaidAmount,
+        status: member.status,
+      };
+    }
+    return {
+      name: "",
+      role: "회원",
+      phone: "",
+      birthYear: "",
+      points: 0,
+      paymentMethod: "자동이체",
+      unpaidAmount: 0,
+      status: "납입중",
+    };
+  };
+
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(memberSchema),
-    defaultValues: member
-      ? {
-          name: member.name,
-          role: member.role,
-          phone: member.phone,
-          birthYear: member.birthYear,
-          points: member.points,
-          paymentMethod: member.paymentMethod,
-          unpaidAmount: member.unpaidAmount,
-          status: member.status,
-        }
-      : {
-          name: "",
-          role: "회원",
-          phone: "",
-          birthYear: "",
-          points: 0,
-          paymentMethod: "자동이체",
-          unpaidAmount: 0,
-          status: "납입중",
-        },
+    defaultValues: getDefaultValues(),
   });
+
+  useEffect(() => {
+    if (open) {
+      form.reset(getDefaultValues());
+    }
+  }, [open, member]);
 
   const createMember = useMutation({
     mutationFn: async (data: InsertMember) => {
