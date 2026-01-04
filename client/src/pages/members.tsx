@@ -50,6 +50,7 @@ import {
   Home,
   Pencil,
   Trash2,
+  MessageSquare,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Member, InsertMember } from "@shared/schema";
@@ -618,6 +619,16 @@ export default function Members() {
                       >
                         {member.status}
                       </Badge>
+                      <a href={`sms:${member.phone}`}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          data-testid={`button-mobile-sms-${member.id}`}
+                        >
+                          <MessageSquare className="h-3 w-3 text-primary" />
+                        </Button>
+                      </a>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -737,6 +748,15 @@ export default function Members() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-center gap-1">
+                              <a href={`sms:${member.phone}`}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  data-testid={`button-sms-${member.id}`}
+                                >
+                                  <MessageSquare className="h-4 w-4 text-primary" />
+                                </Button>
+                              </a>
                               <Button
                                 variant="ghost"
                                 size="icon"
