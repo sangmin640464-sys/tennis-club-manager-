@@ -380,23 +380,23 @@ export default function Members() {
   const allSelected = sortedMembers.length > 0 && selectedIds.size === sortedMembers.length;
 
   return (
-    <div className="pb-20 min-h-full bg-background">
-      <div className="p-4 md:p-6 space-y-4 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-xl md:text-2xl font-bold text-center md:text-left" data-testid="text-page-title">
+    <div className="pb-24 min-h-full bg-background">
+      <div className="px-6 py-8 space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-center md:text-left" data-testid="text-page-title">
             범서클럽 회원 명부
           </h1>
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2">
-            <Button variant="outline" size="sm" data-testid="button-save-lock">
-              <Save className="h-4 w-4 mr-1" />
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3">
+            <Button variant="outline" data-testid="button-save-lock">
+              <Save className="h-4 w-4 mr-2" />
               저장 & 잠금
             </Button>
-            <Button variant="outline" size="sm" data-testid="button-print">
-              <Printer className="h-4 w-4 mr-1" />
+            <Button variant="outline" data-testid="button-print">
+              <Printer className="h-4 w-4 mr-2" />
               명부 출력
             </Button>
-            <Button size="sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-              <Plus className="h-4 w-4 mr-1" />
+            <Button onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+              <Plus className="h-4 w-4 mr-2" />
               회원 추가
             </Button>
           </div>
@@ -404,14 +404,14 @@ export default function Members() {
 
         <Card>
           <CardContent className="p-0">
-            <div className="flex flex-wrap items-center justify-end gap-2 p-4 border-b">
+            <div className="flex flex-wrap items-center justify-end gap-3 p-5 border-b">
               <Button
                 variant={sortMode === "name" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSortMode("name")}
                 data-testid="button-sort-name"
               >
-                <ArrowUpDown className="h-3 w-3 mr-1" />
+                <ArrowUpDown className="h-4 w-4 mr-2" />
                 가나다순
               </Button>
               <Button
@@ -420,7 +420,7 @@ export default function Members() {
                 onClick={() => setSortMode("age")}
                 data-testid="button-sort-age"
               >
-                <Users className="h-3 w-3 mr-1" />
+                <Users className="h-4 w-4 mr-2" />
                 나이순
               </Button>
               <Button
@@ -429,7 +429,7 @@ export default function Members() {
                 onClick={() => setSortMode("default")}
                 data-testid="button-sort-default"
               >
-                <Home className="h-3 w-3 mr-1" />
+                <Home className="h-4 w-4 mr-2" />
                 집명부
               </Button>
             </div>
