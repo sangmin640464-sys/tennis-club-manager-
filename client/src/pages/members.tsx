@@ -620,6 +620,17 @@ export default function Members() {
               <>
                 {/* Mobile List View - Compact 1 line per member */}
                 <div className="lg:hidden divide-y">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-muted/30">
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={handleSelectAll}
+                      className="h-4 w-4"
+                      data-testid="checkbox-mobile-select-all"
+                    />
+                    <span className="text-xs font-medium text-muted-foreground">
+                      전체 선택 ({selectedIds.size}/{sortedMembers.length})
+                    </span>
+                  </div>
                   {sortedMembers.map((member, index) => (
                     <div
                       key={member.id}
