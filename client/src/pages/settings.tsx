@@ -40,7 +40,9 @@ import {
   Pencil,
   Trash2,
   CircleDot,
+  ArrowLeft,
 } from "lucide-react";
+import { Link } from "wouter";
 import type { ClubSettings, Court, InsertCourt, InsertClubSettings } from "@shared/schema";
 
 const courtSchema = z.object({
@@ -382,11 +384,19 @@ export default function Settings() {
   const isLoading = courtsLoading || settingsLoading;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-semibold" data-testid="text-page-title">설정</h1>
-        <p className="text-muted-foreground">클럽 정보와 코트를 관리하세요</p>
-      </div>
+    <div className="pb-20 min-h-full bg-background">
+      <div className="p-6 space-y-6 max-w-7xl mx-auto">
+        <div className="flex items-center gap-3 mb-6">
+          <Link href="/">
+            <Button variant="ghost" size="icon" data-testid="button-back">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold" data-testid="text-page-title">관리자 모드</h1>
+            <p className="text-sm text-muted-foreground">회원 정보 수정, 회비 납부 등 핵심 기능을 관리합니다</p>
+          </div>
+        </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -591,11 +601,12 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <CourtFormDialog
-        court={editingCourt}
-        open={courtDialogOpen}
-        onOpenChange={handleCourtDialogClose}
-      />
+        <CourtFormDialog
+          court={editingCourt}
+          open={courtDialogOpen}
+          onOpenChange={handleCourtDialogClose}
+        />
+      </div>
     </div>
   );
 }

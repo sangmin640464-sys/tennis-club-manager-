@@ -47,7 +47,9 @@ import {
   CreditCard,
   TrendingUp,
   AlertCircle,
+  ArrowLeft,
 } from "lucide-react";
+import { Link } from "wouter";
 import type { Payment, Member, InsertPayment } from "@shared/schema";
 
 const paymentSchema = z.object({
@@ -355,17 +357,25 @@ export default function Payments() {
     .reduce((sum, p) => sum + p.amount, 0);
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold" data-testid="text-page-title">결제 관리</h1>
-          <p className="text-muted-foreground">결제 내역을 확인하고 관리하세요</p>
+    <div className="pb-20 min-h-full bg-background">
+      <div className="p-6 space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold" data-testid="text-page-title">회비 관리</h1>
+              <p className="text-sm text-muted-foreground">클럽 자산 및 수입/지출을 관리합니다</p>
+            </div>
+          </div>
+          <Button onClick={() => setDialogOpen(true)} data-testid="button-add-payment">
+            <Plus className="h-4 w-4 mr-2" />
+            결제 등록
+          </Button>
         </div>
-        <Button onClick={() => setDialogOpen(true)} data-testid="button-add-payment">
-          <Plus className="h-4 w-4 mr-2" />
-          결제 등록
-        </Button>
-      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -483,11 +493,12 @@ export default function Payments() {
         </CardContent>
       </Card>
 
-      <PaymentFormDialog
-        members={members}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-      />
+        <PaymentFormDialog
+          members={members}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+        />
+      </div>
     </div>
   );
 }

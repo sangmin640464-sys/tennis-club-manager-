@@ -40,7 +40,9 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  ArrowLeft,
 } from "lucide-react";
+import { Link } from "wouter";
 import type { Court, Booking, Member, InsertBooking } from "@shared/schema";
 
 const bookingSchema = z.object({
@@ -444,35 +446,43 @@ export default function Courts() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold" data-testid="text-page-title">코트 예약</h1>
-          <p className="text-muted-foreground">코트 현황을 확인하고 예약을 관리하세요</p>
+    <div className="pb-20 min-h-full bg-background">
+      <div className="p-6 space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold" data-testid="text-page-title">클럽 일정</h1>
+              <p className="text-sm text-muted-foreground">정기모임 및 주요 행사를 확인합니다</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => navigateWeek(-1)}
+              data-testid="button-prev-week"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => navigateWeek(1)}
+              data-testid="button-next-week"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => setBookingDialogOpen(true)} data-testid="button-new-booking">
+              <Plus className="h-4 w-4 mr-2" />
+              새 예약
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigateWeek(-1)}
-            data-testid="button-prev-week"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigateWeek(1)}
-            data-testid="button-next-week"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button onClick={() => setBookingDialogOpen(true)} data-testid="button-new-booking">
-            <Plus className="h-4 w-4 mr-2" />
-            새 예약
-          </Button>
-        </div>
-      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading
@@ -503,12 +513,13 @@ export default function Courts() {
         />
       )}
 
-      <NewBookingDialog
-        courts={courts}
-        members={members}
-        open={bookingDialogOpen}
-        onOpenChange={setBookingDialogOpen}
-      />
+        <NewBookingDialog
+          courts={courts}
+          members={members}
+          open={bookingDialogOpen}
+          onOpenChange={setBookingDialogOpen}
+        />
+      </div>
     </div>
   );
 }

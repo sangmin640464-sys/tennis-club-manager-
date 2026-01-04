@@ -47,7 +47,9 @@ import {
   Trash2,
   Mail,
   Phone,
+  ArrowLeft,
 } from "lucide-react";
+import { Link } from "wouter";
 import type { Member, InsertMember } from "@shared/schema";
 
 const memberSchema = z.object({
@@ -433,19 +435,27 @@ export default function Members() {
   const expiredCount = members.filter((m) => m.status === "expired").length;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold" data-testid="text-page-title">회원 관리</h1>
-          <p className="text-muted-foreground">클럽 회원을 관리하세요</p>
+    <div className="pb-20 min-h-full bg-background">
+      <div className="p-6 space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold" data-testid="text-page-title">회원 명부</h1>
+              <p className="text-sm text-muted-foreground">전체 회원 목록을 확인하고 관리합니다</p>
+            </div>
+          </div>
+          <Button onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+            <Plus className="h-4 w-4 mr-2" />
+            회원 추가
+          </Button>
         </div>
-        <Button onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-          <Plus className="h-4 w-4 mr-2" />
-          회원 추가
-        </Button>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -553,13 +563,14 @@ export default function Members() {
             </div>
           )}
         </CardContent>
-      </Card>
+        </Card>
 
-      <MemberFormDialog
-        member={editingMember}
-        open={dialogOpen}
-        onOpenChange={handleDialogClose}
-      />
+        <MemberFormDialog
+          member={editingMember}
+          open={dialogOpen}
+          onOpenChange={handleDialogClose}
+        />
+      </div>
     </div>
   );
 }
