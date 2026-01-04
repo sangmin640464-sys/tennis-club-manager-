@@ -521,6 +521,16 @@ export default function Members() {
 
   const allSelected = sortedMembers.length > 0 && selectedIds.size === sortedMembers.length;
 
+  const handleBulkSms = () => {
+    const selectedMembers = members.filter(m => selectedIds.has(m.id));
+    if (selectedMembers.length === 0) {
+      toast({ title: "선택된 회원이 없습니다", variant: "destructive" });
+      return;
+    }
+    const phoneNumbers = selectedMembers.map(m => m.phone).join(',');
+    window.location.href = `sms:${phoneNumbers}`;
+  };
+
   return (
     <div className="min-h-full bg-background">
       <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
@@ -529,6 +539,19 @@ export default function Members() {
             범서클럽 회원 명부
           </h1>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
+            {selectedIds.size > 0 && (
+              <Button 
+                variant="default" 
+                size="sm" 
+                className="text-xs sm:text-sm bg-primary"
+                onClick={handleBulkSms}
+                data-testid="button-bulk-sms"
+              >
+                <MessageSquare className="h-4 w-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">선택 회원 문자 ({selectedIds.size}명)</span>
+                <span className="sm:hidden">문자 ({selectedIds.size})</span>
+              </Button>
+            )}
             <Button variant="outline" size="sm" className="text-xs sm:text-sm" data-testid="button-save-lock">
               <Save className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="hidden sm:inline">저장 & 잠금</span>
