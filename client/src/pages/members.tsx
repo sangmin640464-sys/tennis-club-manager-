@@ -380,24 +380,27 @@ export default function Members() {
   const allSelected = sortedMembers.length > 0 && selectedIds.size === sortedMembers.length;
 
   return (
-    <div className="pb-24 min-h-full bg-background">
-      <div className="px-6 py-8 space-y-6 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-center md:text-left" data-testid="text-page-title">
+    <div className="min-h-full bg-background">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold tracking-tight text-center sm:text-left" data-testid="text-page-title">
             범서클럽 회원 명부
           </h1>
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3">
-            <Button variant="outline" data-testid="button-save-lock">
-              <Save className="h-4 w-4 mr-2" />
-              저장 & 잠금
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm" data-testid="button-save-lock">
+              <Save className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">저장 & 잠금</span>
+              <span className="sm:hidden">저장</span>
             </Button>
-            <Button variant="outline" data-testid="button-print">
-              <Printer className="h-4 w-4 mr-2" />
-              명부 출력
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm" data-testid="button-print">
+              <Printer className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">명부 출력</span>
+              <span className="sm:hidden">출력</span>
             </Button>
-            <Button onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-              <Plus className="h-4 w-4 mr-2" />
-              회원 추가
+            <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+              <Plus className="h-4 w-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">회원 추가</span>
+              <span className="sm:hidden">추가</span>
             </Button>
           </div>
         </div>
@@ -437,72 +440,57 @@ export default function Members() {
             {isLoading ? (
               <div className="p-4 space-y-3">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
+                  <Skeleton key={i} className="h-20 w-full" />
                 ))}
               </div>
             ) : sortedMembers.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p>등록된 회원이 없습니다</p>
+              <div className="text-center py-16 text-muted-foreground">
+                <Users className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <p className="text-lg">등록된 회원이 없습니다</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="w-12">
-                        <Checkbox
-                          checked={allSelected}
-                          onCheckedChange={handleSelectAll}
-                          data-testid="checkbox-select-all"
-                        />
-                      </TableHead>
-                      <TableHead className="w-14 text-center">No.</TableHead>
-                      <TableHead className="min-w-[80px]">이름</TableHead>
-                      <TableHead className="min-w-[100px]">직책</TableHead>
-                      <TableHead className="w-20 text-center">포인트</TableHead>
-                      <TableHead className="w-24 text-center">출생년도</TableHead>
-                      <TableHead className="min-w-[120px]">연락처</TableHead>
-                      <TableHead className="min-w-[120px]">납부 방식</TableHead>
-                      <TableHead className="min-w-[100px]">미납금</TableHead>
-                      <TableHead className="min-w-[100px]">상태</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedMembers.map((member, index) => (
-                      <TableRow key={member.id} data-testid={`row-member-${member.id}`}>
-                        <TableCell>
+              <>
+                {/* Mobile Card View */}
+                <div className="lg:hidden divide-y">
+                  {sortedMembers.map((member, index) => (
+                    <div
+                      key={member.id}
+                      className="p-4 space-y-3"
+                      data-testid={`card-member-${member.id}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
                           <Checkbox
                             checked={selectedIds.has(member.id)}
                             onCheckedChange={(checked) =>
                               handleSelectOne(member.id, checked as boolean)
                             }
-                            data-testid={`checkbox-member-${member.id}`}
                           />
-                        </TableCell>
-                        <TableCell className="text-center font-medium">
-                          {index + 1}
-                        </TableCell>
-                        <TableCell className="font-medium">{member.name}</TableCell>
-                        <TableCell>
-                          <Badge variant={getRoleBadgeVariant(member.role)}>
+                          <span className="text-sm text-muted-foreground w-6">{index + 1}</span>
+                          <span className="font-semibold text-lg">{member.name}</span>
+                          <Badge variant={getRoleBadgeVariant(member.role)} className="ml-1">
                             {member.role}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">{member.points}</TableCell>
-                        <TableCell className="text-center">{member.birthYear}</TableCell>
-                        <TableCell>{member.phone}</TableCell>
-                        <TableCell>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-sm pl-12">
+                        <div>
+                          <span className="text-muted-foreground">연락처</span>
+                          <p className="font-medium">{member.phone}</p>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">출생년도</span>
+                          <p className="font-medium">{member.birthYear}</p>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">납부 방식</span>
                           <Select
                             value={member.paymentMethod}
                             onValueChange={(value) =>
                               handleInlineChange(member.id, "paymentMethod", value)
                             }
                           >
-                            <SelectTrigger
-                              className="h-8 text-sm"
-                              data-testid={`select-payment-${member.id}`}
-                            >
+                            <SelectTrigger className="h-8 mt-1 text-sm">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -513,21 +501,16 @@ export default function Members() {
                               ))}
                             </SelectContent>
                           </Select>
-                        </TableCell>
-                        <TableCell className="text-primary font-medium">
-                          {formatCurrency(member.unpaidAmount)}
-                        </TableCell>
-                        <TableCell>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">상태</span>
                           <Select
                             value={member.status}
                             onValueChange={(value) =>
                               handleInlineChange(member.id, "status", value)
                             }
                           >
-                            <SelectTrigger
-                              className="h-8 text-sm"
-                              data-testid={`select-status-${member.id}`}
-                            >
+                            <SelectTrigger className="h-8 mt-1 text-sm">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -538,12 +521,118 @@ export default function Members() {
                               ))}
                             </SelectContent>
                           </Select>
-                        </TableCell>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between pl-12">
+                        <span className="text-muted-foreground text-sm">미납금</span>
+                        <span className="text-primary font-semibold text-lg">
+                          {formatCurrency(member.unpaidAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30">
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={allSelected}
+                            onCheckedChange={handleSelectAll}
+                            data-testid="checkbox-select-all"
+                          />
+                        </TableHead>
+                        <TableHead className="w-14 text-center">No.</TableHead>
+                        <TableHead className="min-w-[80px]">이름</TableHead>
+                        <TableHead className="min-w-[100px]">직책</TableHead>
+                        <TableHead className="w-20 text-center">포인트</TableHead>
+                        <TableHead className="w-24 text-center">출생년도</TableHead>
+                        <TableHead className="min-w-[130px]">연락처</TableHead>
+                        <TableHead className="min-w-[130px]">납부 방식</TableHead>
+                        <TableHead className="min-w-[110px]">미납금</TableHead>
+                        <TableHead className="min-w-[110px]">상태</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    </TableHeader>
+                    <TableBody>
+                      {sortedMembers.map((member, index) => (
+                        <TableRow key={member.id} data-testid={`row-member-${member.id}`} className="hover:bg-muted/30">
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedIds.has(member.id)}
+                              onCheckedChange={(checked) =>
+                                handleSelectOne(member.id, checked as boolean)
+                              }
+                              data-testid={`checkbox-member-${member.id}`}
+                            />
+                          </TableCell>
+                          <TableCell className="text-center font-medium">
+                            {index + 1}
+                          </TableCell>
+                          <TableCell className="font-medium">{member.name}</TableCell>
+                          <TableCell>
+                            <Badge variant={getRoleBadgeVariant(member.role)}>
+                              {member.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center">{member.points}</TableCell>
+                          <TableCell className="text-center">{member.birthYear}</TableCell>
+                          <TableCell>{member.phone}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={member.paymentMethod}
+                              onValueChange={(value) =>
+                                handleInlineChange(member.id, "paymentMethod", value)
+                              }
+                            >
+                              <SelectTrigger
+                                className="h-9"
+                                data-testid={`select-payment-${member.id}`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {PAYMENT_METHOD_OPTIONS.map((method) => (
+                                  <SelectItem key={method} value={method}>
+                                    {method}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell className="text-primary font-semibold">
+                            {formatCurrency(member.unpaidAmount)}
+                          </TableCell>
+                          <TableCell>
+                            <Select
+                              value={member.status}
+                              onValueChange={(value) =>
+                                handleInlineChange(member.id, "status", value)
+                              }
+                            >
+                              <SelectTrigger
+                                className="h-9"
+                                data-testid={`select-status-${member.id}`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {STATUS_OPTIONS.map((status) => (
+                                  <SelectItem key={status} value={status}>
+                                    {status}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

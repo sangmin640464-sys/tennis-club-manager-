@@ -21,14 +21,14 @@ export function BottomNav() {
   const [location] = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-t z-50">
+    <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-t z-50 lg:hidden">
       <div className="flex items-center justify-around h-20 max-w-xl mx-auto px-2 safe-area-pb">
         {navItems.map((item) => {
           const isActive = location === item.href;
           return (
             <Link key={item.href} href={item.href}>
               <button
-                className={`flex flex-col items-center justify-center gap-1.5 px-4 py-3 min-w-[64px] rounded-xl transition-colors ${
+                className={`flex flex-col items-center justify-center gap-1.5 px-4 py-3 min-w-[56px] rounded-xl transition-colors ${
                   isActive
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -36,13 +36,47 @@ export function BottomNav() {
                 data-testid={`nav-${item.label}`}
               >
                 <item.icon className={`h-6 w-6 ${isActive ? "stroke-[2.5px]" : ""}`} />
-                <span className={`text-[11px] font-medium ${isActive ? "font-semibold" : ""}`}>
+                <span className={`text-[10px] font-medium ${isActive ? "font-semibold" : ""}`}>
                   {item.label}
                 </span>
               </button>
             </Link>
           );
         })}
+      </div>
+    </nav>
+  );
+}
+
+export function DesktopNav() {
+  const [location] = useLocation();
+
+  return (
+    <nav className="hidden lg:flex fixed top-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-b z-50 h-16">
+      <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-8">
+        <Link href="/">
+          <span className="font-semibold text-xl tracking-tight">범서 테니스 클럽</span>
+        </Link>
+        <div className="flex items-center gap-1">
+          {navItems.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <button
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                  data-testid={`desktop-nav-${item.label}`}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span className="text-sm font-medium">{item.label}</span>
+                </button>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

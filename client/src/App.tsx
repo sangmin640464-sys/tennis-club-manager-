@@ -3,7 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BottomNav } from "@/components/bottom-nav";
+import { BottomNav, DesktopNav } from "@/components/bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import Home from "@/pages/home";
 import Courts from "@/pages/courts";
@@ -34,10 +34,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background">
-          <div className="fixed top-0 right-0 p-2 z-50">
+          <DesktopNav />
+          <div className="fixed top-0 right-0 p-3 z-50 lg:top-2 lg:right-4">
             <ThemeToggle />
           </div>
-          <main className="pb-16">
+          <main className="pb-24 lg:pb-8 lg:pt-20">
             <Router />
           </main>
           <BottomNav />
