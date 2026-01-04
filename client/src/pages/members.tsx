@@ -48,6 +48,8 @@ import {
   ArrowUpDown,
   Users,
   Home,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Member, InsertMember } from "@shared/schema";
@@ -328,6 +330,30 @@ export default function Members() {
     },
   });
 
+  const deleteMember = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/members/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      toast({ title: "회원이 삭제되었습니다" });
+    },
+    onError: () => {
+      toast({ title: "삭제에 실패했습니다", variant: "destructive" });
+    },
+  });
+
+  const handleEditMember = (member: Member) => {
+    setEditingMember(member);
+    setDialogOpen(true);
+  };
+
+  const handleDeleteMember = (member: Member) => {
+    if (window.confirm(`${member.name} 회원을 삭제하시겠습니까?`)) {
+      deleteMember.mutate(member.id);
+    }
+  };
+
   const sortedMembers = useMemo(() => {
     const sorted = [...members];
     if (sortMode === "name") {
@@ -592,6 +618,24 @@ export default function Members() {
                       >
                         {member.status}
                       </Badge>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => handleEditMember(member)}
+                        data-testid={`button-mobile-edit-${member.id}`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => handleDeleteMember(member)}
+                        data-testid={`button-mobile-delete-${member.id}`}
+                      >
+                        <Trash2 className="h-3 w-3 text-destructive" />
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -617,6 +661,7 @@ export default function Members() {
                         <TableHead className="min-w-[130px]">납부 방식</TableHead>
                         <TableHead className="min-w-[110px]">미납금</TableHead>
                         <TableHead className="min-w-[110px]">상태</TableHead>
+                        <TableHead className="w-24 text-center">관리</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -689,6 +734,26 @@ export default function Members() {
                                 ))}
                               </SelectContent>
                             </Select>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditMember(member)}
+                                data-testid={`button-edit-${member.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteMember(member)}
+                                data-testid={`button-delete-${member.id}`}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
