@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,3 +16,77 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Members table
+export const members = pgTable("members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  membershipType: text("membership_type").notNull(), // 'standard', 'premium', 'vip'
+  status: text("status").notNull().default("active"), // 'active', 'inactive', 'expired'
+  joinDate: text("join_date").notNull(),
+  expiryDate: text("expiry_date").notNull(),
+});
+
+export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
+export type InsertMember = z.infer<typeof insertMemberSchema>;
+export type Member = typeof members.$inferSelect;
+
+// Courts table
+export const courts = pgTable("courts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // 'indoor', 'outdoor', 'clay', 'hard'
+  status: text("status").notNull().default("available"), // 'available', 'maintenance'
+  hourlyRate: integer("hourly_rate").notNull(),
+});
+
+export const insertCourtSchema = createInsertSchema(courts).omit({ id: true });
+export type InsertCourt = z.infer<typeof insertCourtSchema>;
+export type Court = typeof courts.$inferSelect;
+
+// Bookings table
+export const bookings = pgTable("bookings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courtId: varchar("court_id").notNull(),
+  memberId: varchar("member_id").notNull(),
+  date: text("date").notNull(),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  status: text("status").notNull().default("confirmed"), // 'confirmed', 'cancelled', 'completed'
+});
+
+export const insertBookingSchema = createInsertSchema(bookings).omit({ id: true });
+export type InsertBooking = z.infer<typeof insertBookingSchema>;
+export type Booking = typeof bookings.$inferSelect;
+
+// Payments table
+export const payments = pgTable("payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  memberId: varchar("member_id").notNull(),
+  amount: integer("amount").notNull(),
+  type: text("type").notNull(), // 'membership', 'booking', 'other'
+  status: text("status").notNull().default("paid"), // 'paid', 'pending', 'overdue'
+  date: text("date").notNull(),
+  description: text("description"),
+});
+
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true });
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type Payment = typeof payments.$inferSelect;
+
+// Club settings
+export const clubSettings = pgTable("club_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clubName: text("club_name").notNull(),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
+  openingTime: text("opening_time").notNull().default("06:00"),
+  closingTime: text("closing_time").notNull().default("22:00"),
+});
+
+export const insertClubSettingsSchema = createInsertSchema(clubSettings).omit({ id: true });
+export type InsertClubSettings = z.infer<typeof insertClubSettingsSchema>;
+export type ClubSettings = typeof clubSettings.$inferSelect;
