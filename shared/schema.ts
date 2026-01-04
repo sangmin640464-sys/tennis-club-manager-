@@ -25,9 +25,9 @@ export const members = pgTable("members", {
   phone: text("phone").notNull(),
   birthYear: text("birth_year").notNull(),
   points: integer("points").notNull().default(0),
-  paymentMethod: text("payment_method").notNull().default("자동이체"), // 자동이체, 현금, 카드
+  paymentMethod: text("payment_method").notNull().default("자동이체"), // 1년완납, 자동이체, 미정, 지원
   unpaidAmount: integer("unpaid_amount").notNull().default(0),
-  status: text("status").notNull().default("납입중"), // 납입중, 납입완료, 미납
+  status: text("status").notNull().default("납입중"), // 납입중, 1년 완납(33만원), 1년 완납(55만원), 1년 완납(부부), 1년 완납(지원)
 });
 
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });

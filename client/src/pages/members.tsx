@@ -53,8 +53,8 @@ import { Link } from "wouter";
 import type { Member, InsertMember } from "@shared/schema";
 
 const ROLE_OPTIONS = ["회장", "부회장", "총무(남)1", "총무(여)1", "회원"];
-const PAYMENT_METHOD_OPTIONS = ["자동이체", "현금", "카드"];
-const STATUS_OPTIONS = ["납입중", "납입완료", "미납"];
+const PAYMENT_METHOD_OPTIONS = ["1년완납", "자동이체", "미정", "지원"];
+const STATUS_OPTIONS = ["납입중", "1년 완납(33만원)", "1년 완납(55만원)", "1년 완납(부부)", "1년 완납(지원)"];
 
 const memberSchema = z.object({
   name: z.string().min(1, "이름을 입력해주세요"),
