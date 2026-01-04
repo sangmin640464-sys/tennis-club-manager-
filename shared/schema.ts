@@ -65,9 +65,11 @@ export type Booking = typeof bookings.$inferSelect;
 // Payments table
 export const payments = pgTable("payments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  memberId: varchar("member_id").notNull(),
+  memberId: varchar("member_id"),
   amount: integer("amount").notNull(),
-  type: text("type").notNull(), // 'membership', 'booking', 'other'
+  flow: text("flow").notNull().default("income"), // 'income', 'expense'
+  category: text("category").notNull().default("월회비"), // 월회비, 행사비, 운영비, 기타수입, 기타지출
+  type: text("type").notNull().default("membership"), // 'membership', 'booking', 'other'
   status: text("status").notNull().default("paid"), // 'paid', 'pending', 'overdue'
   date: text("date").notNull(),
   description: text("description"),

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useMemo } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -10,494 +10,355 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Plus,
-  Search,
-  DollarSign,
-  CreditCard,
-  TrendingUp,
-  AlertCircle,
   ArrowLeft,
+  TrendingUp,
+  TrendingDown,
+  Wallet,
+  BarChart3,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Payment, Member, InsertPayment } from "@shared/schema";
 
-const paymentSchema = z.object({
-  memberId: z.string().min(1, "회원을 선택해주세요"),
-  amount: z.coerce.number().min(1, "금액을 입력해주세요"),
-  type: z.enum(["membership", "booking", "other"]),
-  status: z.enum(["paid", "pending", "overdue"]).default("paid"),
-  date: z.string().min(1, "날짜를 입력해주세요"),
-  description: z.string().optional(),
-});
+const FLOW_OPTIONS = [
+  { value: "income", label: "수입 (+)" },
+  { value: "expense", label: "지출 (-)" },
+];
 
-type PaymentFormValues = z.infer<typeof paymentSchema>;
+const CATEGORY_OPTIONS = {
+  income: ["월회비", "행사비", "후원금", "기타수입"],
+  expense: ["운영비", "행사비", "장비구입", "기타지출"],
+};
 
-function PaymentFormDialog({
-  members,
-  open,
-  onOpenChange,
-}: {
-  members: Member[];
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export default function Payments() {
   const { toast } = useToast();
+  const [flow, setFlow] = useState<"income" | "expense">("income");
+  const [category, setCategory] = useState("월회비");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [description, setDescription] = useState("");
+  const [memberId, setMemberId] = useState("");
 
-  const getDefaultValues = () => ({
-    memberId: "",
-    amount: 0,
-    type: "membership" as const,
-    status: "paid" as const,
-    date: new Date().toISOString().split("T")[0],
-    description: "",
+  const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
+    queryKey: ["/api/payments"],
   });
 
-  const form = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentSchema),
-    defaultValues: getDefaultValues(),
+  const { data: members = [] } = useQuery<Member[]>({
+    queryKey: ["/api/members"],
   });
-
-  useEffect(() => {
-    if (open) {
-      form.reset(getDefaultValues());
-    }
-  }, [open]);
 
   const createPayment = useMutation({
     mutationFn: async (data: InsertPayment) => {
       return apiRequest("POST", "/api/payments", data);
     },
     onSuccess: () => {
-      onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
-      toast({ title: "결제가 등록되었습니다" });
+      toast({ title: "등록되었습니다" });
+      setAmount("");
+      setDescription("");
+      setMemberId("");
     },
     onError: () => {
-      toast({ title: "결제 등록에 실패했습니다", variant: "destructive" });
+      toast({ title: "등록에 실패했습니다", variant: "destructive" });
     },
   });
 
-  const onSubmit = (data: PaymentFormValues) => {
-    createPayment.mutate(data as InsertPayment);
+  const deletePayment = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/payments/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({ title: "삭제되었습니다" });
+    },
+    onError: () => {
+      toast({ title: "삭제에 실패했습니다", variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!amount || Number(amount) <= 0) {
+      toast({ title: "금액을 입력해주세요", variant: "destructive" });
+      return;
+    }
+
+    createPayment.mutate({
+      memberId: memberId && memberId !== "none" ? memberId : null,
+      amount: Number(amount),
+      flow,
+      category,
+      type: "membership",
+      status: "paid",
+      date,
+      description: description || null,
+    });
   };
 
-  const activeMembers = members.filter((m) => m.status === "active");
+  const handleDelete = (id: string) => {
+    if (window.confirm("이 내역을 삭제하시겠습니까?")) {
+      deletePayment.mutate(id);
+    }
+  };
+
+  const stats = useMemo(() => {
+    const totalIncome = payments
+      .filter((p) => p.flow === "income")
+      .reduce((sum, p) => sum + p.amount, 0);
+    const totalExpense = payments
+      .filter((p) => p.flow === "expense")
+      .reduce((sum, p) => sum + p.amount, 0);
+    const totalUnpaid = members.reduce((sum, m) => sum + m.unpaidAmount, 0);
+    const balance = totalIncome - totalExpense;
+    const totalAssets = balance;
+
+    return { totalIncome, totalExpense, balance, totalAssets, totalUnpaid };
+  }, [payments, members]);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("ko-KR").format(amount) + "원";
+  };
+
+  const getMemberName = (memberId: string | null) => {
+    if (!memberId) return "-";
+    const member = members.find((m) => m.id === memberId);
+    return member?.name || "-";
+  };
+
+  const sortedPayments = useMemo(() => {
+    return [...payments].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [payments]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>새 결제 등록</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="memberId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>회원</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-payment-member">
-                        <SelectValue placeholder="회원 선택" />
-                      </SelectTrigger>
-                    </FormControl>
+    <div className="pb-20 min-h-full bg-background">
+      <div className="bg-muted/50 border-b">
+        <div className="p-6 max-w-4xl mx-auto">
+          <div className="flex items-center gap-3 mb-4">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div className="text-center flex-1">
+              <h1 className="text-xl font-bold" data-testid="text-page-title">범서클럽 회비 관리</h1>
+              <p className="text-sm text-muted-foreground">클럽 자산 및 수입/지출을 관리합니다.</p>
+            </div>
+            <div className="w-9" />
+          </div>
+
+          <Card className="bg-card/80 backdrop-blur">
+            <CardContent className="p-4">
+              <div className="text-center mb-4">
+                <p className="text-xs text-muted-foreground mb-1">현재 총 자산</p>
+                <p className="text-3xl font-bold" data-testid="text-total-assets">
+                  {formatCurrency(stats.totalAssets)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  (미납포함: {formatCurrency(stats.totalAssets + stats.totalUnpaid)})
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="text-center p-3 rounded-lg bg-muted/50">
+                  <p className="text-xs text-muted-foreground mb-1">수입</p>
+                  <p className="text-lg font-semibold text-primary" data-testid="text-total-income">
+                    {formatCurrency(stats.totalIncome)}
+                  </p>
+                </div>
+                <div className="text-center p-3 rounded-lg bg-muted/50">
+                  <p className="text-xs text-muted-foreground mb-1">지출</p>
+                  <p className="text-lg font-semibold text-destructive" data-testid="text-total-expense">
+                    {formatCurrency(stats.totalExpense)}
+                  </p>
+                </div>
+                <div className="text-center p-3 rounded-lg bg-muted/50">
+                  <p className="text-xs text-muted-foreground mb-1">잔조금</p>
+                  <p className="text-lg font-semibold" data-testid="text-balance">
+                    {formatCurrency(stats.balance)}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="p-6 max-w-4xl mx-auto space-y-6">
+        <Card>
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <BarChart3 className="h-5 w-5 text-muted-foreground" />
+              <h2 className="font-semibold">수입/지출 관리</h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm text-muted-foreground mb-1 block">날짜</label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  data-testid="input-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1 block">구분</label>
+                <Select
+                  value={flow}
+                  onValueChange={(v) => {
+                    setFlow(v as "income" | "expense");
+                    setCategory(CATEGORY_OPTIONS[v as "income" | "expense"][0]);
+                  }}
+                >
+                  <SelectTrigger data-testid="select-flow">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FLOW_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1 block">분류</label>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger data-testid="select-category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORY_OPTIONS[flow].map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1 block">금액</label>
+                <Input
+                  type="number"
+                  placeholder="금액"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  data-testid="input-amount"
+                />
+              </div>
+              {flow === "income" && (
+                <div className="sm:col-span-2">
+                  <label className="text-sm text-muted-foreground mb-1 block">회원 (선택)</label>
+                  <Select value={memberId} onValueChange={setMemberId}>
+                    <SelectTrigger data-testid="select-member">
+                      <SelectValue placeholder="회원 선택 (선택사항)" />
+                    </SelectTrigger>
                     <SelectContent>
-                      {activeMembers.map((member) => (
+                      <SelectItem value="none">선택 안함</SelectItem>
+                      {members.map((member) => (
                         <SelectItem key={member.id} value={member.id}>
                           {member.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormMessage />
-                </FormItem>
+                </div>
               )}
-            />
-            <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>금액 (원)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      placeholder="100000"
-                      {...field}
-                      data-testid="input-payment-amount"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>유형</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-payment-type">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="membership">회원권</SelectItem>
-                        <SelectItem value="booking">예약</SelectItem>
-                        <SelectItem value="other">기타</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>상태</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-payment-status">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="paid">결제완료</SelectItem>
-                        <SelectItem value="pending">대기중</SelectItem>
-                        <SelectItem value="overdue">연체</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="sm:col-span-2">
+                <label className="text-sm text-muted-foreground mb-1 block">내용</label>
+                <Textarea
+                  placeholder="예: 홍길동 1~6월 회비"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="resize-none"
+                  rows={2}
+                  data-testid="input-description"
+                />
+              </div>
             </div>
-            <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>결제일</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} data-testid="input-payment-date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>설명 (선택)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="결제에 대한 메모..."
-                      {...field}
-                      data-testid="input-payment-description"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                취소
-              </Button>
-              <Button type="submit" disabled={createPayment.isPending} data-testid="button-submit-payment">
-                {createPayment.isPending ? "등록 중..." : "등록"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
-function PaymentRow({
-  payment,
-  members,
-}: {
-  payment: Payment;
-  members: Member[];
-}) {
-  const member = members.find((m) => m.id === payment.memberId);
+            <Button
+              onClick={handleSubmit}
+              disabled={createPayment.isPending}
+              className="w-full mt-4"
+              data-testid="button-submit"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              {createPayment.isPending ? "등록 중..." : "등록하기"}
+            </Button>
+          </CardContent>
+        </Card>
 
-  const typeLabel = {
-    membership: "회원권",
-    booking: "예약",
-    other: "기타",
-  };
-
-  const statusLabel = {
-    paid: "결제완료",
-    pending: "대기중",
-    overdue: "연체",
-  };
-
-  return (
-    <TableRow data-testid={`row-payment-${payment.id}`}>
-      <TableCell className="font-mono text-sm">{payment.date}</TableCell>
-      <TableCell>
-        <div className="font-medium">{member?.name || "Unknown"}</div>
-        {payment.description && (
-          <div className="text-xs text-muted-foreground mt-1 truncate max-w-[200px]">
-            {payment.description}
-          </div>
-        )}
-      </TableCell>
-      <TableCell>
-        <Badge variant="secondary">
-          {typeLabel[payment.type as keyof typeof typeLabel]}
-        </Badge>
-      </TableCell>
-      <TableCell className="font-medium">
-        ₩{payment.amount.toLocaleString()}
-      </TableCell>
-      <TableCell>
-        <Badge
-          variant={
-            payment.status === "paid"
-              ? "default"
-              : payment.status === "overdue"
-              ? "destructive"
-              : "secondary"
-          }
-        >
-          {statusLabel[payment.status as keyof typeof statusLabel]}
-        </Badge>
-      </TableCell>
-    </TableRow>
-  );
-}
-
-export default function Payments() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [dialogOpen, setDialogOpen] = useState(false);
-
-  const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
-    queryKey: ["/api/payments"],
-  });
-
-  const { data: members = [], isLoading: membersLoading } = useQuery<Member[]>({
-    queryKey: ["/api/members"],
-  });
-
-  const isLoading = paymentsLoading || membersLoading;
-
-  const filteredPayments = payments.filter((payment) => {
-    const member = members.find((m) => m.id === payment.memberId);
-    const matchesSearch =
-      member?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      payment.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || payment.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const sortedPayments = [...filteredPayments].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-
-  const totalRevenue = payments
-    .filter((p) => p.status === "paid")
-    .reduce((sum, p) => sum + p.amount, 0);
-
-  const pendingAmount = payments
-    .filter((p) => p.status === "pending")
-    .reduce((sum, p) => sum + p.amount, 0);
-
-  const overdueAmount = payments
-    .filter((p) => p.status === "overdue")
-    .reduce((sum, p) => sum + p.amount, 0);
-
-  return (
-    <div className="pb-20 min-h-full bg-background">
-      <div className="p-6 space-y-6 max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="icon" data-testid="button-back">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold" data-testid="text-page-title">회비 관리</h1>
-              <p className="text-sm text-muted-foreground">클럽 자산 및 수입/지출을 관리합니다</p>
-            </div>
-          </div>
-          <Button onClick={() => setDialogOpen(true)} data-testid="button-add-payment">
-            <Plus className="h-4 w-4 mr-2" />
-            결제 등록
-          </Button>
-        </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              총 수익
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-32" />
+          <CardContent className="p-4 sm:p-6">
+            <h2 className="font-semibold mb-4">거래 내역</h2>
+
+            {paymentsLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-16 w-full" />
+                ))}
+              </div>
+            ) : sortedPayments.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Wallet className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p>등록된 거래 내역이 없습니다</p>
+              </div>
             ) : (
-              <div className="text-2xl font-semibold" data-testid="stat-total-revenue">
-                ₩{totalRevenue.toLocaleString()}
+              <div className="space-y-2">
+                {sortedPayments.map((payment) => (
+                  <div
+                    key={payment.id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                    data-testid={`row-payment-${payment.id}`}
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className={`p-2 rounded-full ${payment.flow === "income" ? "bg-primary/10" : "bg-destructive/10"}`}>
+                        {payment.flow === "income" ? (
+                          <TrendingUp className="h-4 w-4 text-primary" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4 text-destructive" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge variant={payment.flow === "income" ? "default" : "destructive"} className="text-xs">
+                            {payment.flow === "income" ? "수입" : "지출"}
+                          </Badge>
+                          <span className="text-sm font-medium">{payment.category}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {payment.date} {payment.memberId ? `| ${getMemberName(payment.memberId)}` : ""} {payment.description ? `| ${payment.description}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
+                        {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleDelete(payment.id)}
+                        data-testid={`button-delete-${payment.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              대기 중
-            </CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-32" />
-            ) : (
-              <div className="text-2xl font-semibold" data-testid="stat-pending-amount">
-                ₩{pendingAmount.toLocaleString()}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              연체
-            </CardTitle>
-            <AlertCircle className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-32" />
-            ) : (
-              <div className="text-2xl font-semibold text-destructive" data-testid="stat-overdue-amount">
-                ₩{overdueAmount.toLocaleString()}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <CardTitle className="text-lg font-semibold">결제 내역</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="회원명 또는 설명 검색..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64"
-                data-testid="input-search-payment"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-32" data-testid="select-payment-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">전체</SelectItem>
-                <SelectItem value="paid">결제완료</SelectItem>
-                <SelectItem value="pending">대기중</SelectItem>
-                <SelectItem value="overdue">연체</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-16 w-full" />
-              ))}
-            </div>
-          ) : sortedPayments.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <DollarSign className="h-12 w-12 mx-auto mb-3 opacity-50" />
-              <p>결제 내역이 없습니다</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>날짜</TableHead>
-                    <TableHead>회원</TableHead>
-                    <TableHead>유형</TableHead>
-                    <TableHead>금액</TableHead>
-                    <TableHead>상태</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedPayments.map((payment) => (
-                    <PaymentRow key={payment.id} payment={payment} members={members} />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-        <PaymentFormDialog
-          members={members}
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-        />
       </div>
     </div>
   );
