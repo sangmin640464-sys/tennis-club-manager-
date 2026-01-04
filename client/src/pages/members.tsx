@@ -75,6 +75,13 @@ const ROLE_ORDER: Record<string, number> = {
 const PAYMENT_METHOD_OPTIONS = ["1년완납", "자동이체", "미정", "지원"];
 const STATUS_OPTIONS = ["납입중", "1년 완납(33만원)", "1년 완납(55만원)", "1년 완납(부부)", "1년 완납(지원)"];
 
+const STATUS_AMOUNT_MAP: Record<string, number> = {
+  "1년 완납(33만원)": 330000,
+  "1년 완납(55만원)": 550000,
+  "1년 완납(부부)": 550000,
+  "1년 완납(지원)": 0,
+};
+
 const memberSchema = z.object({
   name: z.string().min(1, "이름을 입력해주세요"),
   role: z.string().min(1, "직책을 선택해주세요"),
@@ -153,9 +160,42 @@ function MemberFormDialog({
     },
   });
 
-  const onSubmit = (data: MemberFormValues) => {
-    if (isEditing) {
-      updateMember.mutate(data as InsertMember);
+  const createPayment = useMutation({
+    mutationFn: async (paymentData: { memberId: string; amount: number; description: string }) => {
+      return apiRequest("POST", "/api/payments", {
+        memberId: paymentData.memberId,
+        amount: paymentData.amount,
+        flow: "income",
+        category: "월회비",
+        type: "membership",
+        status: "paid",
+        date: new Date().toISOString().split("T")[0],
+        description: paymentData.description,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({ title: "완납 수입이 자동으로 등록되었습니다" });
+    },
+  });
+
+  const onSubmit = async (data: MemberFormValues) => {
+    if (isEditing && member) {
+      const originalStatus = member.status;
+      const newStatus = data.status;
+      
+      await updateMember.mutateAsync(data as InsertMember);
+      
+      if (originalStatus !== newStatus && STATUS_AMOUNT_MAP[newStatus] !== undefined) {
+        const amount = STATUS_AMOUNT_MAP[newStatus];
+        if (amount > 0) {
+          createPayment.mutate({
+            memberId: member.id,
+            amount,
+            description: `${data.name} ${newStatus}`,
+          });
+        }
+      }
     } else {
       createMember.mutate(data as InsertMember);
     }
