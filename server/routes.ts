@@ -261,6 +261,35 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/batch-save", async (req, res) => {
+    try {
+      const { memberUpdates } = req.body;
+      const results: { success: boolean; id: string; error?: string }[] = [];
+
+      if (memberUpdates && Array.isArray(memberUpdates)) {
+        for (const update of memberUpdates) {
+          try {
+            const member = await storage.getMember(update.id);
+            if (member) {
+              const updatedData = { ...member, ...update.data };
+              delete updatedData.id;
+              await storage.updateMember(update.id, updatedData);
+              results.push({ success: true, id: update.id });
+            } else {
+              results.push({ success: false, id: update.id, error: "Member not found" });
+            }
+          } catch (e) {
+            results.push({ success: false, id: update.id, error: "Update failed" });
+          }
+        }
+      }
+
+      res.json({ success: true, results });
+    } catch (error) {
+      res.status(500).json({ error: "Batch save failed" });
+    }
+  });
+
   app.get("/api/settings", async (req, res) => {
     try {
       const settings = await storage.getSettings();

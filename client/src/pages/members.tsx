@@ -48,8 +48,10 @@ import {
   ArrowUpDown,
   Users,
   Home,
+  Shield,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useAdminMode } from "@/contexts/admin-mode";
 import type { Member, InsertMember } from "@shared/schema";
 
 const ROLE_OPTIONS = ["회장", "부회장", "총무(남)1", "총무(여)1", "회원"];
@@ -309,6 +311,7 @@ export default function Members() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | undefined>();
   const { toast } = useToast();
+  const { isAdminMode, memberEdits, updateMemberEdit } = useAdminMode();
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
     queryKey: ["/api/members"],
@@ -327,6 +330,14 @@ export default function Members() {
       toast({ title: "수정에 실패했습니다", variant: "destructive" });
     },
   });
+
+  const getMemberValue = (member: Member, field: keyof Member) => {
+    const edit = memberEdits.get(member.id);
+    if (edit && field in edit) {
+      return edit[field as keyof typeof edit];
+    }
+    return member[field];
+  };
 
   const sortedMembers = useMemo(() => {
     const sorted = [...members];
@@ -357,7 +368,11 @@ export default function Members() {
   };
 
   const handleInlineChange = (id: string, field: keyof InsertMember, value: string | number) => {
-    updateMember.mutate({ id, data: { [field]: value } });
+    if (isAdminMode) {
+      updateMemberEdit(id, field, value);
+    } else {
+      updateMember.mutate({ id, data: { [field]: value } });
+    }
   };
 
   const handleDialogClose = (open: boolean) => {
@@ -383,9 +398,17 @@ export default function Members() {
     <div className="min-h-full bg-background">
       <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold tracking-tight text-center sm:text-left" data-testid="text-page-title">
-            범서클럽 회원 명부
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold tracking-tight text-center sm:text-left" data-testid="text-page-title">
+              범서클럽 회원 명부
+            </h1>
+            {isAdminMode && (
+              <Badge className="bg-primary/10 text-primary border-primary/20">
+                <Shield className="h-3 w-3 mr-1" />
+                관리자 모드
+              </Badge>
+            )}
+          </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
             <Button variant="outline" size="sm" className="text-xs sm:text-sm" data-testid="button-save-lock">
               <Save className="h-4 w-4 mr-1 sm:mr-2" />
@@ -529,51 +552,63 @@ export default function Members() {
                           <TableCell className="text-center">{member.birthYear}</TableCell>
                           <TableCell>{member.phone}</TableCell>
                           <TableCell>
-                            <Select
-                              value={member.paymentMethod}
-                              onValueChange={(value) =>
-                                handleInlineChange(member.id, "paymentMethod", value)
-                              }
-                            >
-                              <SelectTrigger
-                                className="h-9"
-                                data-testid={`select-payment-${member.id}`}
+                            {isAdminMode ? (
+                              <Select
+                                value={getMemberValue(member, "paymentMethod") as string}
+                                onValueChange={(value) =>
+                                  handleInlineChange(member.id, "paymentMethod", value)
+                                }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {PAYMENT_METHOD_OPTIONS.map((method) => (
-                                  <SelectItem key={method} value={method}>
-                                    {method}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                                <SelectTrigger
+                                  className={`h-9 ${memberEdits.has(member.id) && memberEdits.get(member.id)?.paymentMethod ? "border-primary" : ""}`}
+                                  data-testid={`select-payment-${member.id}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {PAYMENT_METHOD_OPTIONS.map((method) => (
+                                    <SelectItem key={method} value={method}>
+                                      {method}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-sm">{member.paymentMethod}</span>
+                            )}
                           </TableCell>
                           <TableCell className="text-primary font-semibold">
                             {formatCurrency(member.unpaidAmount)}
                           </TableCell>
                           <TableCell>
-                            <Select
-                              value={member.status}
-                              onValueChange={(value) =>
-                                handleInlineChange(member.id, "status", value)
-                              }
-                            >
-                              <SelectTrigger
-                                className="h-9"
-                                data-testid={`select-status-${member.id}`}
+                            {isAdminMode ? (
+                              <Select
+                                value={getMemberValue(member, "status") as string}
+                                onValueChange={(value) =>
+                                  handleInlineChange(member.id, "status", value)
+                                }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {STATUS_OPTIONS.map((status) => (
-                                  <SelectItem key={status} value={status}>
-                                    {status}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                                <SelectTrigger
+                                  className={`h-9 ${memberEdits.has(member.id) && memberEdits.get(member.id)?.status ? "border-primary" : ""}`}
+                                  data-testid={`select-status-${member.id}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {STATUS_OPTIONS.map((status) => (
+                                    <SelectItem key={status} value={status}>
+                                      {status}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Badge 
+                                variant={member.status.includes("완납") ? "secondary" : "outline"}
+                              >
+                                {member.status}
+                              </Badge>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
