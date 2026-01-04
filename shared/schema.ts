@@ -21,12 +21,13 @@ export type User = typeof users.$inferSelect;
 export const members = pgTable("members", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  email: text("email").notNull(),
+  role: text("role").notNull().default("회원"), // 회장, 부회장, 총무(남)1, 총무(여)1, 회원
   phone: text("phone").notNull(),
-  membershipType: text("membership_type").notNull(), // 'standard', 'premium', 'vip'
-  status: text("status").notNull().default("active"), // 'active', 'inactive', 'expired'
-  joinDate: text("join_date").notNull(),
-  expiryDate: text("expiry_date").notNull(),
+  birthYear: text("birth_year").notNull(),
+  points: integer("points").notNull().default(0),
+  paymentMethod: text("payment_method").notNull().default("자동이체"), // 자동이체, 현금, 카드
+  unpaidAmount: integer("unpaid_amount").notNull().default(0),
+  status: text("status").notNull().default("납입중"), // 납입중, 납입완료, 미납
 });
 
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });

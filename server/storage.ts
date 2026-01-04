@@ -109,43 +109,24 @@ export class MemStorage implements IStorage {
     this.courts.set(court4.id, court4);
 
     const today = new Date().toISOString().split("T")[0];
-    const oneYearLater = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
 
-    const member1: Member = {
-      id: randomUUID(),
-      name: "김철수",
-      email: "kim@example.com",
-      phone: "010-1234-5678",
-      membershipType: "premium",
-      status: "active",
-      joinDate: "2024-01-15",
-      expiryDate: oneYearLater,
-    };
-    const member2: Member = {
-      id: randomUUID(),
-      name: "이영희",
-      email: "lee@example.com",
-      phone: "010-2345-6789",
-      membershipType: "vip",
-      status: "active",
-      joinDate: "2024-03-01",
-      expiryDate: oneYearLater,
-    };
-    const member3: Member = {
-      id: randomUUID(),
-      name: "박민수",
-      email: "park@example.com",
-      phone: "010-3456-7890",
-      membershipType: "standard",
-      status: "active",
-      joinDate: "2024-06-10",
-      expiryDate: oneYearLater,
-    };
-    this.members.set(member1.id, member1);
-    this.members.set(member2.id, member2);
-    this.members.set(member3.id, member3);
+    const memberData: Member[] = [
+      { id: randomUUID(), name: "강성수", role: "회장", phone: "010-5514-2238", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "강옥구", role: "총무(남)1", phone: "010-4180-8934", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "강의숙", role: "회원", phone: "010-5510-2690", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "강현욱", role: "회원", phone: "010-4944-3676", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "공미희", role: "회원", phone: "010-5282-3033", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "구무진", role: "회원", phone: "010-4558-1892", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "권오윤", role: "회원", phone: "010-4558-1892", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "권재현", role: "회원", phone: "010-9305-0752", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "권철용", role: "회원", phone: "010-7767-3070", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+      { id: randomUUID(), name: "권혁우", role: "회원", phone: "010-2889-2796", birthYear: "1970", points: 0, paymentMethod: "자동이체", unpaidAmount: 360000, status: "납입중" },
+    ];
+    memberData.forEach(m => this.members.set(m.id, m));
+
+    const member1 = memberData[0];
+    const member2 = memberData[1];
+    const member3 = memberData[2];
 
     const booking1: Booking = {
       id: randomUUID(),
