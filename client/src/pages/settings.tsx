@@ -41,14 +41,12 @@ import {
   Trash2,
   CircleDot,
   ArrowLeft,
-  Shield,
   Users,
   Wallet,
   Trophy,
   Users2,
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
-import { useAdminMode } from "@/contexts/admin-mode";
+import { Link } from "wouter";
 import type { ClubSettings, Court, InsertCourt, InsertClubSettings } from "@shared/schema";
 
 const courtSchema = z.object({
@@ -318,8 +316,6 @@ export default function Settings() {
   const [courtDialogOpen, setCourtDialogOpen] = useState(false);
   const [editingCourt, setEditingCourt] = useState<Court | undefined>();
   const { toast } = useToast();
-  const { isAdminMode, enterAdminMode } = useAdminMode();
-  const [, setLocation] = useLocation();
 
   const { data: courts = [], isLoading: courtsLoading } = useQuery<Court[]>({
     queryKey: ["/api/courts"],
@@ -406,72 +402,40 @@ export default function Settings() {
           </div>
         </div>
 
-        {!isAdminMode && (
-          <Card className="mb-6 border-primary/20 bg-primary/5">
-            <CardContent className="p-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="p-3 bg-primary/10 rounded-xl">
-                  <Shield className="h-8 w-8 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg font-semibold mb-1">관리자 모드 시작</h2>
-                  <p className="text-sm text-muted-foreground">
-                    관리자 모드에서 회원 정보, 회비, 월례회, 단체전 등을 수정할 수 있습니다.
-                    수정 후 저장 버튼을 눌러 일괄 저장하세요.
-                  </p>
-                </div>
-                <Button
-                  onClick={() => {
-                    enterAdminMode();
-                    toast({ title: "관리자 모드 시작", description: "수정 후 저장 버튼을 눌러 저장하세요." });
-                  }}
-                  className="w-full sm:w-auto"
-                  data-testid="button-enter-admin"
-                >
-                  <Shield className="h-4 w-4 mr-2" />
-                  관리자 모드 시작
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {isAdminMode && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            <Link href="/members">
-              <Card className="hover-elevate cursor-pointer overflow-visible">
-                <CardContent className="p-4 flex flex-col items-center text-center">
-                  <Users className="h-6 w-6 text-primary mb-2" />
-                  <span className="text-sm font-medium">회원 정보</span>
-                </CardContent>
-              </Card>
-            </Link>
-            <Link href="/payments">
-              <Card className="hover-elevate cursor-pointer overflow-visible">
-                <CardContent className="p-4 flex flex-col items-center text-center">
-                  <Wallet className="h-6 w-6 text-emerald-500 mb-2" />
-                  <span className="text-sm font-medium">회비 관리</span>
-                </CardContent>
-              </Card>
-            </Link>
-            <Link href="/team-match">
-              <Card className="hover-elevate cursor-pointer overflow-visible">
-                <CardContent className="p-4 flex flex-col items-center text-center">
-                  <Trophy className="h-6 w-6 text-violet-500 mb-2" />
-                  <span className="text-sm font-medium">단체전</span>
-                </CardContent>
-              </Card>
-            </Link>
-            <Link href="/monthly-meeting">
-              <Card className="hover-elevate cursor-pointer overflow-visible">
-                <CardContent className="p-4 flex flex-col items-center text-center">
-                  <Users2 className="h-6 w-6 text-pink-500 mb-2" />
-                  <span className="text-sm font-medium">월례회</span>
-                </CardContent>
-              </Card>
-            </Link>
-          </div>
-        )}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <Link href="/members">
+            <Card className="hover-elevate cursor-pointer overflow-visible">
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <Users className="h-6 w-6 text-primary mb-2" />
+                <span className="text-sm font-medium">회원 정보</span>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/payments">
+            <Card className="hover-elevate cursor-pointer overflow-visible">
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <Wallet className="h-6 w-6 text-emerald-500 mb-2" />
+                <span className="text-sm font-medium">회비 관리</span>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/team-match">
+            <Card className="hover-elevate cursor-pointer overflow-visible">
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <Trophy className="h-6 w-6 text-violet-500 mb-2" />
+                <span className="text-sm font-medium">단체전</span>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/monthly-meeting">
+            <Card className="hover-elevate cursor-pointer overflow-visible">
+              <CardContent className="p-4 flex flex-col items-center text-center">
+                <Users2 className="h-6 w-6 text-pink-500 mb-2" />
+                <span className="text-sm font-medium">월례회</span>
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

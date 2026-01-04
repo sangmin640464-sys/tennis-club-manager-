@@ -47,8 +47,8 @@ const menuItems = [
     gradient: "from-pink-500 to-rose-600",
   },
   {
-    title: "설정",
-    description: "관리자 모드",
+    title: "관리자 모드",
+    description: "클럽 설정 관리",
     icon: Cog,
     href: "/settings",
     gradient: "from-slate-500 to-slate-600",

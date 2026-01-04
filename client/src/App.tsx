@@ -5,8 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BottomNav, DesktopNav } from "@/components/bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { AdminModeProvider } from "@/contexts/admin-mode";
-import { AdminToolbar } from "@/components/admin-toolbar";
 import Home from "@/pages/home";
 import Courts from "@/pages/courts";
 import Members from "@/pages/members";
@@ -35,20 +33,17 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AdminModeProvider>
-          <div className="min-h-screen bg-background">
-            <DesktopNav />
-            <div className="fixed top-0 right-0 p-3 z-50 lg:top-2 lg:right-4">
-              <ThemeToggle />
-            </div>
-            <main className="pb-24 lg:pb-8 lg:pt-20">
-              <Router />
-            </main>
-            <BottomNav />
-            <AdminToolbar />
+        <div className="min-h-screen bg-background">
+          <DesktopNav />
+          <div className="fixed top-0 right-0 p-3 z-50 lg:top-2 lg:right-4">
+            <ThemeToggle />
           </div>
-          <Toaster />
-        </AdminModeProvider>
+          <main className="pb-24 lg:pb-8 lg:pt-20">
+            <Router />
+          </main>
+          <BottomNav />
+        </div>
+        <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
   );
