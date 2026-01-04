@@ -58,13 +58,13 @@ const menuItems = [
 export default function Home() {
   return (
     <div className="min-h-full bg-background">
-      <div className="container max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16">
+      <div className="container max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-12 lg:py-16">
         {/* Mobile Header */}
-        <div className="text-center mb-6 sm:mb-10 lg:hidden">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-1">
+        <div className="text-center mb-4 sm:mb-10 lg:hidden">
+          <h1 className="text-xl font-bold tracking-tight text-foreground mb-0.5">
             범서 테니스 클럽
           </h1>
-          <p className="text-primary text-xs sm:text-sm font-medium">
+          <p className="text-primary text-[11px] font-medium">
             클럽 관리 시스템
           </p>
         </div>
@@ -80,21 +80,21 @@ export default function Home() {
         </div>
 
         {/* Mobile Grid - 2 columns, compact */}
-        <div className="grid grid-cols-2 gap-3 sm:hidden">
+        <div className="grid grid-cols-2 gap-2.5 sm:hidden">
           {menuItems.map((item) => (
             <Link key={item.href} href={item.href}>
               <Card
                 className="hover-elevate cursor-pointer h-full transition-all duration-200 overflow-visible"
                 data-testid={`card-${item.title.replace(/\s/g, "-")}`}
               >
-                <CardContent className="p-4 flex flex-col items-center text-center">
-                  <div className={`bg-gradient-to-br ${item.gradient} p-3 rounded-2xl mb-3 shadow-lg`}>
-                    <item.icon className="h-6 w-6 text-white" strokeWidth={1.5} />
+                <CardContent className="p-3 flex flex-col items-center text-center">
+                  <div className={`bg-gradient-to-br ${item.gradient} p-2.5 rounded-xl mb-2 shadow-md`}>
+                    <item.icon className="h-5 w-5 text-white" strokeWidth={1.5} />
                   </div>
-                  <h3 className="font-semibold text-foreground text-sm mb-0.5">
+                  <h3 className="font-semibold text-foreground text-[13px] leading-tight">
                     {item.title}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
                     {item.description}
                   </p>
                 </CardContent>
