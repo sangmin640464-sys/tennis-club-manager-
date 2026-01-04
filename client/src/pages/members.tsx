@@ -55,7 +55,23 @@ import {
 import { Link } from "wouter";
 import type { Member, InsertMember } from "@shared/schema";
 
-const ROLE_OPTIONS = ["회장", "부회장", "총무(남)1", "총무(여)1", "회원"];
+const ROLE_OPTIONS = [
+  "회장", "부회장", 
+  "총무(남)1", "총무(남)2", "총무(여)1", "총무(여)2",
+  "경기이사1", "경기이사2", "경기이사3",
+  "홍보이사1", "홍보이사2",
+  "관리이사1", "관리이사2",
+  "회원"
+];
+
+const ROLE_ORDER: Record<string, number> = {
+  "회장": 1, "부회장": 2,
+  "총무(남)1": 3, "총무(남)2": 4, "총무(여)1": 5, "총무(여)2": 6,
+  "경기이사1": 7, "경기이사2": 8, "경기이사3": 9,
+  "홍보이사1": 10, "홍보이사2": 11,
+  "관리이사1": 12, "관리이사2": 13,
+  "회원": 100
+};
 const PAYMENT_METHOD_OPTIONS = ["1년완납", "자동이체", "미정", "지원"];
 const STATUS_OPTIONS = ["납입중", "1년 완납(33만원)", "1년 완납(55만원)", "1년 완납(부부)", "1년 완납(지원)"];
 
@@ -361,6 +377,12 @@ export default function Members() {
       sorted.sort((a, b) => a.name.localeCompare(b.name, "ko"));
     } else if (sortMode === "age") {
       sorted.sort((a, b) => parseInt(a.birthYear) - parseInt(b.birthYear));
+    } else if (sortMode === "default") {
+      sorted.sort((a, b) => {
+        const orderA = ROLE_ORDER[a.role] ?? 99;
+        const orderB = ROLE_ORDER[b.role] ?? 99;
+        return orderA - orderB;
+      });
     }
     return sorted;
   }, [members, sortMode]);
