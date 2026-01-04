@@ -377,6 +377,121 @@ export default function Members() {
     return new Intl.NumberFormat("ko-KR").format(amount) + "원";
   };
 
+  const handlePrint = () => {
+    const today = new Date();
+    const dateStr = `${today.getFullYear()}년 ${String(today.getMonth() + 1).padStart(2, '0')}월 ${String(today.getDate()).padStart(2, '0')}일`;
+    
+    const half = Math.ceil(sortedMembers.length / 2);
+    const leftColumn = sortedMembers.slice(0, half);
+    const rightColumn = sortedMembers.slice(half);
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>범서 테니스 클럽 회원 명부</title>
+        <style>
+          @page { size: A4; margin: 15mm; }
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { 
+            font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 11px;
+            line-height: 1.4;
+          }
+          .header { text-align: center; margin-bottom: 20px; }
+          .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+          .header h2 { font-size: 14px; font-weight: 500; color: #666; }
+          .date { text-align: right; font-size: 10px; color: #666; margin-bottom: 10px; }
+          .container { display: flex; gap: 20px; }
+          .column { flex: 1; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { 
+            border: 1px solid #ddd; 
+            padding: 6px 8px; 
+            text-align: left;
+          }
+          th { 
+            background: #f5f5f5; 
+            font-weight: 600;
+            font-size: 10px;
+          }
+          td { font-size: 10px; }
+          .no { width: 30px; text-align: center; }
+          .name { width: 60px; }
+          .phone { width: 100px; }
+          .role { width: 60px; text-align: center; }
+          @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>범서 테니스 클럽</h1>
+          <h2>회원 명부</h2>
+        </div>
+        <div class="date">출력일: ${dateStr}</div>
+        <div class="container">
+          <div class="column">
+            <table>
+              <thead>
+                <tr>
+                  <th class="no">NO.</th>
+                  <th class="name">이름</th>
+                  <th class="phone">연락처</th>
+                  <th class="role">직책</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${leftColumn.map((m, i) => `
+                  <tr>
+                    <td class="no">${i + 1}</td>
+                    <td class="name">${m.name}</td>
+                    <td class="phone">${m.phone}</td>
+                    <td class="role">${m.role}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="column">
+            <table>
+              <thead>
+                <tr>
+                  <th class="no">NO.</th>
+                  <th class="name">이름</th>
+                  <th class="phone">연락처</th>
+                  <th class="role">직책</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rightColumn.map((m, i) => `
+                  <tr>
+                    <td class="no">${half + i + 1}</td>
+                    <td class="name">${m.name}</td>
+                    <td class="phone">${m.phone}</td>
+                    <td class="role">${m.role}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.onload = () => {
+        printWindow.print();
+      };
+    }
+  };
+
   const allSelected = sortedMembers.length > 0 && selectedIds.size === sortedMembers.length;
 
   return (
@@ -392,7 +507,7 @@ export default function Members() {
               <span className="hidden sm:inline">저장 & 잠금</span>
               <span className="sm:hidden">저장</span>
             </Button>
-            <Button variant="outline" size="sm" className="text-xs sm:text-sm" data-testid="button-print">
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm" onClick={handlePrint} data-testid="button-print">
               <Printer className="h-4 w-4 mr-1 sm:mr-2" />
               <span className="hidden sm:inline">명부 출력</span>
               <span className="sm:hidden">출력</span>
