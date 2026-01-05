@@ -21,7 +21,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, MessageSquare, Users, Plus, Save, MoveRight } from "lucide-react";
+import { ArrowLeft, MessageSquare, Users, Plus, Save, MoveRight, Printer, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 import type { MonthlyMeeting, MeetingEntry, Member } from "@shared/schema";
 import { MEETING_GROUPS } from "@shared/schema";
@@ -280,13 +280,20 @@ export default function MonthlyMeetingPage() {
         </Card>
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-lg">
             <TabsTrigger value="groups" data-testid="tab-groups">
               <Users className="h-4 w-4 mr-1" />
               조별 참가자
             </TabsTrigger>
-            <TabsTrigger value="status" data-testid="tab-status">
-              대진표/진행 현황
+            <TabsTrigger value="print" data-testid="tab-print">
+              <Printer className="h-4 w-4 mr-1" />
+              인쇄/명단
+            </TabsTrigger>
+            <TabsTrigger value="status" data-testid="tab-status" asChild>
+              <a href="https://tennisboom.kr/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1">
+                대진표
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </TabsTrigger>
           </TabsList>
 
@@ -384,10 +391,44 @@ export default function MonthlyMeetingPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="status" className="mt-6">
-            <Card>
-              <CardContent className="py-12 text-center text-muted-foreground">
-                대진표 및 진행 현황 기능은 준비 중입니다.
+          <TabsContent value="print" className="mt-6">
+            <div className="flex justify-end mb-4 print:hidden">
+              <Button onClick={() => window.print()} data-testid="button-print">
+                <Printer className="h-4 w-4 mr-1" />
+                인쇄하기
+              </Button>
+            </div>
+            <Card className="print:shadow-none print:border-none">
+              <CardHeader className="py-3">
+                <CardTitle className="text-center text-lg">
+                  {selectedYear}년 {parseInt(selectedMonth)}월 월례회 참가자 명단
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {MEETING_GROUPS.map((group) => {
+                    const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
+                    if (participatingMembers.length === 0) return null;
+                    return (
+                      <div key={group} className="border-b pb-4 last:border-b-0">
+                        <h3 className="font-bold text-base mb-2">{group}조 ({participatingMembers.length}명)</h3>
+                        <div className="space-y-1">
+                          {participatingMembers.map((member, idx) => (
+                            <div key={member.id} className="flex items-center gap-2 text-sm py-1" data-testid={`print-member-${member.id}`}>
+                              <span className="w-6 text-muted-foreground">{idx + 1}.</span>
+                              <span>{member.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {MEETING_GROUPS.every(g => getMembersByGroup(g).filter(m => isParticipating(m.id)).length === 0) && (
+                    <div className="text-center text-muted-foreground py-8">
+                      참가자가 없습니다. 조별 참가자 탭에서 참가자를 선택해주세요.
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
