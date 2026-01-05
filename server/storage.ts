@@ -17,6 +17,10 @@ import {
   type InsertTournament,
   type TournamentEntry,
   type InsertTournamentEntry,
+  type MonthlyMeeting,
+  type InsertMonthlyMeeting,
+  type MeetingEntry,
+  type InsertMeetingEntry,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -70,6 +74,19 @@ export interface IStorage {
   updateTournamentEntry(id: string, entry: InsertTournamentEntry): Promise<TournamentEntry | undefined>;
   deleteTournamentEntry(id: string): Promise<boolean>;
   deleteTournamentEntriesByTournament(tournamentId: string): Promise<boolean>;
+
+  getMonthlyMeetings(): Promise<MonthlyMeeting[]>;
+  getMonthlyMeeting(id: string): Promise<MonthlyMeeting | undefined>;
+  getMonthlyMeetingByYearMonth(year: string, month: string): Promise<MonthlyMeeting | undefined>;
+  createMonthlyMeeting(meeting: InsertMonthlyMeeting): Promise<MonthlyMeeting>;
+  deleteMonthlyMeeting(id: string): Promise<boolean>;
+
+  getMeetingEntries(meetingId: string): Promise<MeetingEntry[]>;
+  getMeetingEntry(id: string): Promise<MeetingEntry | undefined>;
+  createMeetingEntry(entry: InsertMeetingEntry): Promise<MeetingEntry>;
+  updateMeetingEntry(id: string, entry: InsertMeetingEntry): Promise<MeetingEntry | undefined>;
+  deleteMeetingEntry(id: string): Promise<boolean>;
+  deleteMeetingEntriesByMeeting(meetingId: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -82,6 +99,8 @@ export class MemStorage implements IStorage {
   private clubEvents: Map<string, ClubEvent>;
   private tournaments: Map<string, Tournament>;
   private tournamentEntries: Map<string, TournamentEntry>;
+  private monthlyMeetings: Map<string, MonthlyMeeting>;
+  private meetingEntries: Map<string, MeetingEntry>;
 
   constructor() {
     this.users = new Map();
@@ -92,6 +111,8 @@ export class MemStorage implements IStorage {
     this.clubEvents = new Map();
     this.tournaments = new Map();
     this.tournamentEntries = new Map();
+    this.monthlyMeetings = new Map();
+    this.meetingEntries = new Map();
     this.initializeData();
   }
 
@@ -606,6 +627,87 @@ export class MemStorage implements IStorage {
   async deleteTournamentEntriesByTournament(tournamentId: string): Promise<boolean> {
     const entries = await this.getTournamentEntries(tournamentId);
     entries.forEach((e) => this.tournamentEntries.delete(e.id));
+    return true;
+  }
+
+  async getMonthlyMeetings(): Promise<MonthlyMeeting[]> {
+    return Array.from(this.monthlyMeetings.values());
+  }
+
+  async getMonthlyMeeting(id: string): Promise<MonthlyMeeting | undefined> {
+    return this.monthlyMeetings.get(id);
+  }
+
+  async getMonthlyMeetingByYearMonth(year: string, month: string): Promise<MonthlyMeeting | undefined> {
+    return Array.from(this.monthlyMeetings.values()).find(
+      (m) => m.year === year && m.month === month
+    );
+  }
+
+  async createMonthlyMeeting(insertMeeting: InsertMonthlyMeeting): Promise<MonthlyMeeting> {
+    const id = randomUUID();
+    const meeting: MonthlyMeeting = {
+      id,
+      year: insertMeeting.year,
+      month: insertMeeting.month,
+    };
+    this.monthlyMeetings.set(id, meeting);
+    return meeting;
+  }
+
+  async deleteMonthlyMeeting(id: string): Promise<boolean> {
+    return this.monthlyMeetings.delete(id);
+  }
+
+  async getMeetingEntries(meetingId: string): Promise<MeetingEntry[]> {
+    return Array.from(this.meetingEntries.values()).filter(
+      (e) => e.meetingId === meetingId
+    );
+  }
+
+  async getMeetingEntry(id: string): Promise<MeetingEntry | undefined> {
+    return this.meetingEntries.get(id);
+  }
+
+  async createMeetingEntry(insertEntry: InsertMeetingEntry): Promise<MeetingEntry> {
+    const id = randomUUID();
+    const entry: MeetingEntry = {
+      id,
+      meetingId: insertEntry.meetingId,
+      memberId: insertEntry.memberId,
+      groupName: insertEntry.groupName ?? "A",
+      attended: insertEntry.attended ?? 0,
+      notes: insertEntry.notes ?? null,
+    };
+    this.meetingEntries.set(id, entry);
+    return entry;
+  }
+
+  async updateMeetingEntry(
+    id: string,
+    insertEntry: InsertMeetingEntry
+  ): Promise<MeetingEntry | undefined> {
+    const existing = this.meetingEntries.get(id);
+    if (!existing) return undefined;
+    const updated: MeetingEntry = {
+      id,
+      meetingId: insertEntry.meetingId,
+      memberId: insertEntry.memberId,
+      groupName: insertEntry.groupName ?? "A",
+      attended: insertEntry.attended ?? 0,
+      notes: insertEntry.notes ?? null,
+    };
+    this.meetingEntries.set(id, updated);
+    return updated;
+  }
+
+  async deleteMeetingEntry(id: string): Promise<boolean> {
+    return this.meetingEntries.delete(id);
+  }
+
+  async deleteMeetingEntriesByMeeting(meetingId: string): Promise<boolean> {
+    const entries = await this.getMeetingEntries(meetingId);
+    entries.forEach((e) => this.meetingEntries.delete(e.id));
     return true;
   }
 }
