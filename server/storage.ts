@@ -13,6 +13,10 @@ import {
   type InsertClubSettings,
   type ClubEvent,
   type InsertClubEvent,
+  type Tournament,
+  type InsertTournament,
+  type TournamentEntry,
+  type InsertTournamentEntry,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -53,6 +57,19 @@ export interface IStorage {
   createClubEvent(event: InsertClubEvent): Promise<ClubEvent>;
   updateClubEvent(id: string, event: InsertClubEvent): Promise<ClubEvent | undefined>;
   deleteClubEvent(id: string): Promise<boolean>;
+
+  getTournaments(): Promise<Tournament[]>;
+  getTournament(id: string): Promise<Tournament | undefined>;
+  createTournament(tournament: InsertTournament): Promise<Tournament>;
+  updateTournament(id: string, tournament: InsertTournament): Promise<Tournament | undefined>;
+  deleteTournament(id: string): Promise<boolean>;
+
+  getTournamentEntries(tournamentId: string): Promise<TournamentEntry[]>;
+  getTournamentEntry(id: string): Promise<TournamentEntry | undefined>;
+  createTournamentEntry(entry: InsertTournamentEntry): Promise<TournamentEntry>;
+  updateTournamentEntry(id: string, entry: InsertTournamentEntry): Promise<TournamentEntry | undefined>;
+  deleteTournamentEntry(id: string): Promise<boolean>;
+  deleteTournamentEntriesByTournament(tournamentId: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -63,6 +80,8 @@ export class MemStorage implements IStorage {
   private payments: Map<string, Payment>;
   private settings: ClubSettings | undefined;
   private clubEvents: Map<string, ClubEvent>;
+  private tournaments: Map<string, Tournament>;
+  private tournamentEntries: Map<string, TournamentEntry>;
 
   constructor() {
     this.users = new Map();
@@ -71,6 +90,8 @@ export class MemStorage implements IStorage {
     this.bookings = new Map();
     this.payments = new Map();
     this.clubEvents = new Map();
+    this.tournaments = new Map();
+    this.tournamentEntries = new Map();
     this.initializeData();
   }
 
@@ -488,6 +509,96 @@ export class MemStorage implements IStorage {
 
   async deleteClubEvent(id: string): Promise<boolean> {
     return this.clubEvents.delete(id);
+  }
+
+  async getTournaments(): Promise<Tournament[]> {
+    return Array.from(this.tournaments.values());
+  }
+
+  async getTournament(id: string): Promise<Tournament | undefined> {
+    return this.tournaments.get(id);
+  }
+
+  async createTournament(insertTournament: InsertTournament): Promise<Tournament> {
+    const id = randomUUID();
+    const tournament: Tournament = {
+      id,
+      name: insertTournament.name,
+      year: insertTournament.year,
+      description: insertTournament.description ?? null,
+    };
+    this.tournaments.set(id, tournament);
+    return tournament;
+  }
+
+  async updateTournament(
+    id: string,
+    insertTournament: InsertTournament
+  ): Promise<Tournament | undefined> {
+    const existing = this.tournaments.get(id);
+    if (!existing) return undefined;
+    const updated: Tournament = {
+      id,
+      name: insertTournament.name,
+      year: insertTournament.year,
+      description: insertTournament.description ?? null,
+    };
+    this.tournaments.set(id, updated);
+    return updated;
+  }
+
+  async deleteTournament(id: string): Promise<boolean> {
+    return this.tournaments.delete(id);
+  }
+
+  async getTournamentEntries(tournamentId: string): Promise<TournamentEntry[]> {
+    return Array.from(this.tournamentEntries.values()).filter(
+      (e) => e.tournamentId === tournamentId
+    );
+  }
+
+  async getTournamentEntry(id: string): Promise<TournamentEntry | undefined> {
+    return this.tournamentEntries.get(id);
+  }
+
+  async createTournamentEntry(insertEntry: InsertTournamentEntry): Promise<TournamentEntry> {
+    const id = randomUUID();
+    const entry: TournamentEntry = {
+      id,
+      tournamentId: insertEntry.tournamentId,
+      memberId: insertEntry.memberId,
+      division: insertEntry.division ?? "미지정",
+      isLeader: insertEntry.isLeader ?? 0,
+    };
+    this.tournamentEntries.set(id, entry);
+    return entry;
+  }
+
+  async updateTournamentEntry(
+    id: string,
+    insertEntry: InsertTournamentEntry
+  ): Promise<TournamentEntry | undefined> {
+    const existing = this.tournamentEntries.get(id);
+    if (!existing) return undefined;
+    const updated: TournamentEntry = {
+      id,
+      tournamentId: insertEntry.tournamentId,
+      memberId: insertEntry.memberId,
+      division: insertEntry.division ?? "미지정",
+      isLeader: insertEntry.isLeader ?? 0,
+    };
+    this.tournamentEntries.set(id, updated);
+    return updated;
+  }
+
+  async deleteTournamentEntry(id: string): Promise<boolean> {
+    return this.tournamentEntries.delete(id);
+  }
+
+  async deleteTournamentEntriesByTournament(tournamentId: string): Promise<boolean> {
+    const entries = await this.getTournamentEntries(tournamentId);
+    entries.forEach((e) => this.tournamentEntries.delete(e.id));
+    return true;
   }
 }
 
