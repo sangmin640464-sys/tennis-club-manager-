@@ -10,6 +10,8 @@ import {
   insertClubEventSchema,
   insertTournamentSchema,
   insertTournamentEntrySchema,
+  insertMonthlyMeetingSchema,
+  insertMeetingEntrySchema,
 } from "@shared/schema";
 import { parseReceiptImage, parsePaymentText } from "./ai-parser";
 
@@ -516,6 +518,108 @@ export async function registerRoutes(
   app.delete("/api/tournament-entries/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteTournamentEntry(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete entry" });
+    }
+  });
+
+  app.get("/api/monthly-meetings", async (req, res) => {
+    try {
+      const meetings = await storage.getMonthlyMeetings();
+      res.json(meetings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch meetings" });
+    }
+  });
+
+  app.get("/api/monthly-meetings/by-date", async (req, res) => {
+    try {
+      const { year, month } = req.query;
+      if (!year || !month) {
+        return res.status(400).json({ error: "Year and month are required" });
+      }
+      const meeting = await storage.getMonthlyMeetingByYearMonth(
+        year as string,
+        month as string
+      );
+      res.json(meeting || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch meeting" });
+    }
+  });
+
+  app.post("/api/monthly-meetings", async (req, res) => {
+    try {
+      const result = insertMonthlyMeetingSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const meeting = await storage.createMonthlyMeeting(result.data);
+      res.status(201).json(meeting);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create meeting" });
+    }
+  });
+
+  app.delete("/api/monthly-meetings/:id", async (req, res) => {
+    try {
+      await storage.deleteMeetingEntriesByMeeting(req.params.id);
+      const deleted = await storage.deleteMonthlyMeeting(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Meeting not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete meeting" });
+    }
+  });
+
+  app.get("/api/monthly-meetings/:meetingId/entries", async (req, res) => {
+    try {
+      const entries = await storage.getMeetingEntries(req.params.meetingId);
+      res.json(entries);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch entries" });
+    }
+  });
+
+  app.post("/api/monthly-meetings/:meetingId/entries", async (req, res) => {
+    try {
+      const data = { ...req.body, meetingId: req.params.meetingId };
+      const result = insertMeetingEntrySchema.safeParse(data);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const entry = await storage.createMeetingEntry(result.data);
+      res.status(201).json(entry);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create entry" });
+    }
+  });
+
+  app.patch("/api/meeting-entries/:id", async (req, res) => {
+    try {
+      const result = insertMeetingEntrySchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const entry = await storage.updateMeetingEntry(req.params.id, result.data);
+      if (!entry) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      res.json(entry);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update entry" });
+    }
+  });
+
+  app.delete("/api/meeting-entries/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteMeetingEntry(req.params.id);
       if (!deleted) {
         return res.status(404).json({ error: "Entry not found" });
       }
