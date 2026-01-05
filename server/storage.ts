@@ -332,6 +332,14 @@ export class MemStorage implements IStorage {
     this.payments.set(payment1.id, payment1);
     this.payments.set(payment2.id, payment2);
     this.payments.set(payment3.id, payment3);
+
+    const tournament1: Tournament = {
+      id: randomUUID(),
+      name: "울산광역시 협회장배",
+      year: "2026",
+      description: null,
+    };
+    this.tournaments.set(tournament1.id, tournament1);
   }
 
   async getUser(id: string): Promise<User | undefined> {

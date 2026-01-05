@@ -10,7 +10,7 @@ import Courts from "@/pages/courts";
 import Members from "@/pages/members";
 import Payments from "@/pages/payments";
 import Settings from "@/pages/settings";
-import TeamMatch from "@/pages/team-match";
+import Matches from "@/pages/matches";
 import MonthlyMeeting from "@/pages/monthly-meeting";
 import NotFound from "@/pages/not-found";
 
@@ -22,7 +22,7 @@ function Router() {
       <Route path="/members" component={Members} />
       <Route path="/payments" component={Payments} />
       <Route path="/settings" component={Settings} />
-      <Route path="/team-match" component={TeamMatch} />
+      <Route path="/team-match" component={Matches} />
       <Route path="/monthly-meeting" component={MonthlyMeeting} />
       <Route component={NotFound} />
     </Switch>
