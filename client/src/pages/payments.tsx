@@ -29,9 +29,12 @@ import {
   Sparkles,
   Loader2,
   Upload,
+  Search,
+  FileText,
+  Printer,
 } from "lucide-react";
 import { Link } from "wouter";
-import type { Payment, Member, InsertPayment } from "@shared/schema";
+import type { Payment, Member, InsertPayment, ClubSettings } from "@shared/schema";
 
 const FLOW_OPTIONS = [
   { value: "income", label: "수입 (+)" },
@@ -65,6 +68,11 @@ export default function Payments() {
   const [isParsingText, setIsParsingText] = useState(false);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMonth, setSelectedMonth] = useState("all");
+  const [showAuditReport, setShowAuditReport] = useState(false);
+  const [auditYear, setAuditYear] = useState(new Date().getFullYear().toString());
 
   const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
@@ -72,6 +80,10 @@ export default function Payments() {
 
   const { data: members = [] } = useQuery<Member[]>({
     queryKey: ["/api/members"],
+  });
+
+  const { data: clubSettings } = useQuery<ClubSettings[]>({
+    queryKey: ["/api/club-settings"],
   });
 
   const createPayment = useMutation({
@@ -213,9 +225,286 @@ export default function Payments() {
     return member?.name || "-";
   };
 
-  const sortedPayments = useMemo(() => {
-    return [...payments].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const availableMonths = useMemo(() => {
+    const monthSet = new Set<string>();
+    payments.forEach((p) => {
+      const yearMonth = p.date.substring(0, 7);
+      monthSet.add(yearMonth);
+    });
+    return Array.from(monthSet).sort().reverse();
   }, [payments]);
+
+  const availableYears = useMemo(() => {
+    const yearSet = new Set<string>();
+    payments.forEach((p) => {
+      const year = p.date.substring(0, 4);
+      yearSet.add(year);
+    });
+    return Array.from(yearSet).sort().reverse();
+  }, [payments]);
+
+  const filteredPayments = useMemo(() => {
+    let filtered = [...payments];
+
+    if (selectedMonth !== "all") {
+      filtered = filtered.filter((p) => p.date.startsWith(selectedMonth));
+    }
+
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((p) => {
+        const categoryMatch = p.category.toLowerCase().includes(query);
+        const descMatch = p.description?.toLowerCase().includes(query);
+        const memberName = getMemberName(p.memberId).toLowerCase();
+        const memberMatch = memberName.includes(query);
+        return categoryMatch || descMatch || memberMatch;
+      });
+    }
+
+    return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [payments, selectedMonth, searchQuery, members]);
+
+  const paymentsByMonth = useMemo(() => {
+    const grouped: Record<string, Payment[]> = {};
+    filteredPayments.forEach((p) => {
+      const yearMonth = p.date.substring(0, 7);
+      if (!grouped[yearMonth]) {
+        grouped[yearMonth] = [];
+      }
+      grouped[yearMonth].push(p);
+    });
+    return grouped;
+  }, [filteredPayments]);
+
+  const sortedMonthKeys = useMemo(() => {
+    return Object.keys(paymentsByMonth).sort().reverse();
+  }, [paymentsByMonth]);
+
+  const auditReportData = useMemo(() => {
+    const yearPayments = payments.filter((p) => p.date.startsWith(auditYear));
+    
+    const monthlyData: Record<string, { income: number; expense: number }> = {};
+    for (let i = 1; i <= 12; i++) {
+      const monthKey = `${auditYear}-${String(i).padStart(2, "0")}`;
+      monthlyData[monthKey] = { income: 0, expense: 0 };
+    }
+
+    yearPayments.forEach((p) => {
+      const monthKey = p.date.substring(0, 7);
+      if (monthlyData[monthKey]) {
+        if (p.flow === "income") {
+          monthlyData[monthKey].income += p.amount;
+        } else {
+          monthlyData[monthKey].expense += p.amount;
+        }
+      }
+    });
+
+    const totalIncome = yearPayments.filter((p) => p.flow === "income").reduce((s, p) => s + p.amount, 0);
+    const totalExpense = yearPayments.filter((p) => p.flow === "expense").reduce((s, p) => s + p.amount, 0);
+
+    const incomeByCategory: Record<string, number> = {};
+    const expenseByCategory: Record<string, number> = {};
+    yearPayments.forEach((p) => {
+      if (p.flow === "income") {
+        incomeByCategory[p.category] = (incomeByCategory[p.category] || 0) + p.amount;
+      } else {
+        expenseByCategory[p.category] = (expenseByCategory[p.category] || 0) + p.amount;
+      }
+    });
+
+    return {
+      monthlyData,
+      totalIncome,
+      totalExpense,
+      balance: totalIncome - totalExpense,
+      incomeByCategory,
+      expenseByCategory,
+    };
+  }, [payments, auditYear]);
+
+  const handlePrintAuditReport = () => {
+    window.print();
+  };
+
+  const formatMonthLabel = (yearMonth: string) => {
+    const [year, month] = yearMonth.split("-");
+    return `${year}년 ${parseInt(month)}월`;
+  };
+
+  if (showAuditReport) {
+    return (
+      <div className="pb-20 min-h-full bg-background">
+        <div className="bg-muted/50 border-b print:bg-white print:border-0">
+          <div className="p-6 max-w-4xl mx-auto">
+            <div className="flex items-center gap-3 mb-4 print:hidden">
+              <Button variant="ghost" size="icon" onClick={() => setShowAuditReport(false)} data-testid="button-back-audit">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div className="text-center flex-1">
+                <h1 className="text-xl font-bold">연간 감사 보고서</h1>
+              </div>
+              <Button variant="outline" size="icon" onClick={handlePrintAuditReport} data-testid="button-print-audit">
+                <Printer className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-2 mb-4 print:hidden">
+              <Select value={auditYear} onValueChange={setAuditYear}>
+                <SelectTrigger className="w-32" data-testid="select-audit-year">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableYears.map((year) => (
+                    <SelectItem key={year} value={year}>{year}년</SelectItem>
+                  ))}
+                  {!availableYears.includes(new Date().getFullYear().toString()) && (
+                    <SelectItem value={new Date().getFullYear().toString()}>{new Date().getFullYear()}년</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 max-w-4xl mx-auto space-y-6 print:p-0">
+          <div className="text-center mb-8 hidden print:block">
+            <h1 className="text-2xl font-bold mb-2">{clubSettings?.[0]?.clubName || "범서 테니스 클럽"}</h1>
+            <h2 className="text-xl font-semibold">{auditYear}년 감사 보고서</h2>
+            <p className="text-sm text-muted-foreground mt-2">
+              작성일: {new Date().toLocaleDateString("ko-KR")}
+            </p>
+          </div>
+
+          <Card className="print:shadow-none print:border">
+            <CardContent className="p-6">
+              <h3 className="font-semibold text-lg mb-4">연간 수입/지출 요약</h3>
+              <div className="grid grid-cols-3 gap-4 text-center">
+                <div className="p-4 bg-primary/10 rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-1">총 수입</p>
+                  <p className="text-xl font-bold text-primary">{formatCurrency(auditReportData.totalIncome)}</p>
+                </div>
+                <div className="p-4 bg-destructive/10 rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-1">총 지출</p>
+                  <p className="text-xl font-bold text-destructive">{formatCurrency(auditReportData.totalExpense)}</p>
+                </div>
+                <div className="p-4 bg-muted rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-1">잔액</p>
+                  <p className={`text-xl font-bold ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
+                    {formatCurrency(auditReportData.balance)}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="print:shadow-none print:border">
+            <CardContent className="p-6">
+              <h3 className="font-semibold text-lg mb-4">월별 수입/지출 내역</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left py-2 px-2">월</th>
+                      <th className="text-right py-2 px-2">수입</th>
+                      <th className="text-right py-2 px-2">지출</th>
+                      <th className="text-right py-2 px-2">잔액</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(auditReportData.monthlyData).map(([month, data]) => {
+                      const monthBalance = data.income - data.expense;
+                      return (
+                        <tr key={month} className="border-b">
+                          <td className="py-2 px-2">{formatMonthLabel(month)}</td>
+                          <td className="text-right py-2 px-2 text-primary">
+                            {data.income > 0 ? formatCurrency(data.income) : "-"}
+                          </td>
+                          <td className="text-right py-2 px-2 text-destructive">
+                            {data.expense > 0 ? formatCurrency(data.expense) : "-"}
+                          </td>
+                          <td className={`text-right py-2 px-2 font-medium ${monthBalance >= 0 ? "text-primary" : "text-destructive"}`}>
+                            {data.income > 0 || data.expense > 0 ? formatCurrency(monthBalance) : "-"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="font-bold bg-muted/50">
+                      <td className="py-2 px-2">합계</td>
+                      <td className="text-right py-2 px-2 text-primary">{formatCurrency(auditReportData.totalIncome)}</td>
+                      <td className="text-right py-2 px-2 text-destructive">{formatCurrency(auditReportData.totalExpense)}</td>
+                      <td className={`text-right py-2 px-2 ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
+                        {formatCurrency(auditReportData.balance)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2">
+            <Card className="print:shadow-none print:border">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4">수입 항목별 내역</h3>
+                <div className="space-y-2">
+                  {Object.entries(auditReportData.incomeByCategory).length === 0 ? (
+                    <p className="text-muted-foreground text-sm">수입 내역이 없습니다</p>
+                  ) : (
+                    Object.entries(auditReportData.incomeByCategory)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([cat, amt]) => (
+                        <div key={cat} className="flex justify-between items-center py-1">
+                          <span className="text-sm">{cat}</span>
+                          <span className="font-medium text-primary">{formatCurrency(amt)}</span>
+                        </div>
+                      ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="print:shadow-none print:border">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4">지출 항목별 내역</h3>
+                <div className="space-y-2">
+                  {Object.entries(auditReportData.expenseByCategory).length === 0 ? (
+                    <p className="text-muted-foreground text-sm">지출 내역이 없습니다</p>
+                  ) : (
+                    Object.entries(auditReportData.expenseByCategory)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([cat, amt]) => (
+                        <div key={cat} className="flex justify-between items-center py-1">
+                          <span className="text-sm">{cat}</span>
+                          <span className="font-medium text-destructive">{formatCurrency(amt)}</span>
+                        </div>
+                      ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-12 pt-8 border-t hidden print:block">
+            <div className="grid grid-cols-2 gap-8">
+              <div className="text-center">
+                <p className="text-sm mb-8">감사</p>
+                <div className="border-t border-foreground pt-2">
+                  <p className="text-sm">서명</p>
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-sm mb-8">회장</p>
+                <div className="border-t border-foreground pt-2">
+                  <p className="text-sm">서명</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pb-20 min-h-full bg-background">
@@ -231,7 +520,9 @@ export default function Payments() {
               <h1 className="text-xl font-bold" data-testid="text-page-title">범서클럽 회비 관리</h1>
               <p className="text-sm text-muted-foreground">클럽 자산 및 수입/지출을 관리합니다.</p>
             </div>
-            <div className="w-9" />
+            <Button variant="outline" size="icon" onClick={() => setShowAuditReport(true)} data-testid="button-audit-report">
+              <FileText className="h-5 w-5" />
+            </Button>
           </div>
 
           <Card className="bg-card/80 backdrop-blur">
@@ -501,7 +792,32 @@ export default function Payments() {
 
         <Card>
           <CardContent className="p-4 sm:p-6">
-            <h2 className="font-semibold mb-4">거래 내역</h2>
+            <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+              <h2 className="font-semibold">거래 내역</h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="검색 (분류, 내용, 회원)"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9 w-48"
+                    data-testid="input-search-payments"
+                  />
+                </div>
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="w-32" data-testid="select-filter-month">
+                    <SelectValue placeholder="월 선택" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">전체</SelectItem>
+                    {availableMonths.map((m) => (
+                      <SelectItem key={m} value={m}>{formatMonthLabel(m)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
             {paymentsLoading ? (
               <div className="space-y-3">
@@ -509,55 +825,78 @@ export default function Payments() {
                   <Skeleton key={i} className="h-16 w-full" />
                 ))}
               </div>
-            ) : sortedPayments.length === 0 ? (
+            ) : filteredPayments.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <Wallet className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p>등록된 거래 내역이 없습니다</p>
+                <p>
+                  {searchQuery || selectedMonth !== "all"
+                    ? "검색 결과가 없습니다"
+                    : "등록된 거래 내역이 없습니다"}
+                </p>
               </div>
             ) : (
-              <div className="space-y-2">
-                {sortedPayments.map((payment) => (
-                  <div
-                    key={payment.id}
-                    className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
-                    data-testid={`row-payment-${payment.id}`}
-                  >
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className={`p-2 rounded-full ${payment.flow === "income" ? "bg-primary/10" : "bg-destructive/10"}`}>
-                        {payment.flow === "income" ? (
-                          <TrendingUp className="h-4 w-4 text-primary" />
-                        ) : (
-                          <TrendingDown className="h-4 w-4 text-destructive" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant={payment.flow === "income" ? "default" : "destructive"} className="text-xs">
-                            {payment.flow === "income" ? "수입" : "지출"}
-                          </Badge>
-                          <span className="text-sm font-medium">{payment.category}</span>
+              <div className="space-y-6">
+                {sortedMonthKeys.map((monthKey) => {
+                  const monthPayments = paymentsByMonth[monthKey];
+                  const monthIncome = monthPayments.filter((p) => p.flow === "income").reduce((s, p) => s + p.amount, 0);
+                  const monthExpense = monthPayments.filter((p) => p.flow === "expense").reduce((s, p) => s + p.amount, 0);
+
+                  return (
+                    <div key={monthKey}>
+                      <div className="flex items-center justify-between mb-3 pb-2 border-b">
+                        <h3 className="font-semibold text-sm">{formatMonthLabel(monthKey)}</h3>
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="text-primary">+{formatCurrency(monthIncome)}</span>
+                          <span className="text-destructive">-{formatCurrency(monthExpense)}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {payment.date} {payment.memberId ? `| ${getMemberName(payment.memberId)}` : ""} {payment.description ? `| ${payment.description}` : ""}
-                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        {monthPayments.map((payment) => (
+                          <div
+                            key={payment.id}
+                            className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                            data-testid={`row-payment-${payment.id}`}
+                          >
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <div className={`p-2 rounded-full ${payment.flow === "income" ? "bg-primary/10" : "bg-destructive/10"}`}>
+                                {payment.flow === "income" ? (
+                                  <TrendingUp className="h-4 w-4 text-primary" />
+                                ) : (
+                                  <TrendingDown className="h-4 w-4 text-destructive" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <Badge variant={payment.flow === "income" ? "default" : "destructive"} className="text-xs">
+                                    {payment.flow === "income" ? "수입" : "지출"}
+                                  </Badge>
+                                  <span className="text-sm font-medium">{payment.category}</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {payment.date.substring(5)} {payment.memberId ? `| ${getMemberName(payment.memberId)}` : ""} {payment.description ? `| ${payment.description}` : ""}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
+                                {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleDelete(payment.id)}
+                                data-testid={`button-delete-${payment.id}`}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
-                        {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleDelete(payment.id)}
-                        data-testid={`button-delete-${payment.id}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>
