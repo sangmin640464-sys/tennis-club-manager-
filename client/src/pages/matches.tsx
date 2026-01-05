@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/form";
 import { Plus, ArrowLeft, Printer, Trophy, Crown } from "lucide-react";
 import { Link } from "wouter";
+import { useAdmin } from "@/contexts/admin-context";
 import type {
   Tournament,
   TournamentEntry,
@@ -351,6 +352,7 @@ function PrintPreview({
 }
 
 export default function Matches() {
+  const { isAdmin } = useAdmin();
   const [selectedTournamentId, setSelectedTournamentId] = useState<
     string | null
   >(null);
@@ -556,14 +558,16 @@ export default function Matches() {
                   </SelectContent>
                 </Select>
               )}
-              <Button
-                variant="outline"
-                onClick={() => setTournamentDialogOpen(true)}
-                data-testid="button-add-tournament"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                대회 추가
-              </Button>
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  onClick={() => setTournamentDialogOpen(true)}
+                  data-testid="button-add-tournament"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  대회 추가
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

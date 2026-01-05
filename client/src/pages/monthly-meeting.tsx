@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, MessageSquare, Users, Plus, Save, MoveRight, Printer, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
+import { useAdmin } from "@/contexts/admin-context";
 import type { MonthlyMeeting, MeetingEntry, Member } from "@shared/schema";
 import { MEETING_GROUPS } from "@shared/schema";
 
@@ -30,6 +31,7 @@ const currentYear = new Date().getFullYear();
 const currentMonth = (new Date().getMonth() + 1).toString().padStart(2, "0");
 
 export default function MonthlyMeetingPage() {
+  const { isAdmin } = useAdmin();
   const [selectedYear, setSelectedYear] = useState(currentYear.toString());
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [activeTab, setActiveTab] = useState("groups");
@@ -249,7 +251,7 @@ export default function MonthlyMeetingPage() {
           </SelectContent>
         </Select>
 
-        {!meeting && !meetingLoading && (
+        {isAdmin && !meeting && !meetingLoading && (
           <Button
             onClick={() => createMeetingMutation.mutate()}
             disabled={createMeetingMutation.isPending}
@@ -324,12 +326,13 @@ export default function MonthlyMeetingPage() {
                               onCheckedChange={(checked) =>
                                 handleParticipationToggle(member.id, !!checked)
                               }
+                              disabled={!isAdmin}
                               data-testid={`checkbox-participate-${member.id}`}
                             />
                             <span className="flex-1 text-sm truncate">
                               {member.name}
                             </span>
-                            {entry && (
+                            {entry && isAdmin && (
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -340,15 +343,17 @@ export default function MonthlyMeetingPage() {
                                 <MessageSquare className="h-3 w-3" />
                               </Button>
                             )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 text-muted-foreground"
-                              onClick={() => handleMoveClick(member)}
-                              data-testid={`button-move-${member.id}`}
-                            >
-                              <MoveRight className="h-3 w-3" />
-                            </Button>
+                            {isAdmin && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-muted-foreground"
+                                onClick={() => handleMoveClick(member)}
+                                data-testid={`button-move-${member.id}`}
+                              >
+                                <MoveRight className="h-3 w-3" />
+                              </Button>
+                            )}
                           </div>
                         );
                       })}
@@ -377,12 +382,12 @@ export default function MonthlyMeetingPage() {
                     getUnassignedMembers().map((member) => (
                       <div
                         key={member.id}
-                        className="flex items-center gap-1 px-2 py-1 bg-muted rounded text-sm hover-elevate cursor-pointer"
-                        onClick={() => handleMoveClick(member)}
+                        className={`flex items-center gap-1 px-2 py-1 bg-muted rounded text-sm ${isAdmin ? "hover-elevate cursor-pointer" : ""}`}
+                        onClick={isAdmin ? () => handleMoveClick(member) : undefined}
                         data-testid={`unassigned-member-${member.id}`}
                       >
                         {member.name}
-                        <MoveRight className="h-3 w-3 text-muted-foreground" />
+                        {isAdmin && <MoveRight className="h-3 w-3 text-muted-foreground" />}
                       </div>
                     ))
                   )}

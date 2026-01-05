@@ -53,6 +53,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useAdmin } from "@/contexts/admin-context";
 import type { Member, InsertMember } from "@shared/schema";
 
 const ROLE_OPTIONS = [
@@ -374,6 +375,7 @@ function MemberFormDialog({
 type SortMode = "name" | "age" | "default";
 
 export default function Members() {
+  const { isAdmin } = useAdmin();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sortMode, setSortMode] = useState<SortMode>("name");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -635,11 +637,13 @@ export default function Members() {
               <span className="hidden sm:inline">명부 출력</span>
               <span className="sm:hidden">출력</span>
             </Button>
-            <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-              <Plus className="h-4 w-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">회원 추가</span>
-              <span className="sm:hidden">추가</span>
-            </Button>
+            {isAdmin && (
+              <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+                <Plus className="h-4 w-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">회원 추가</span>
+                <span className="sm:hidden">추가</span>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -739,24 +743,28 @@ export default function Members() {
                           <MessageSquare className="h-3 w-3 text-primary" />
                         </Button>
                       </a>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => handleEditMember(member)}
-                        data-testid={`button-mobile-edit-${member.id}`}
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => handleDeleteMember(member)}
-                        data-testid={`button-mobile-delete-${member.id}`}
-                      >
-                        <Trash2 className="h-3 w-3 text-destructive" />
-                      </Button>
+                      {isAdmin && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => handleEditMember(member)}
+                            data-testid={`button-mobile-edit-${member.id}`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => handleDeleteMember(member)}
+                            data-testid={`button-mobile-delete-${member.id}`}
+                          >
+                            <Trash2 className="h-3 w-3 text-destructive" />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -867,22 +875,26 @@ export default function Members() {
                                   <MessageSquare className="h-4 w-4 text-primary" />
                                 </Button>
                               </a>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleEditMember(member)}
-                                data-testid={`button-edit-${member.id}`}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDeleteMember(member)}
-                                data-testid={`button-delete-${member.id}`}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
+                              {isAdmin && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleEditMember(member)}
+                                    data-testid={`button-edit-${member.id}`}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleDeleteMember(member)}
+                                    data-testid={`button-delete-${member.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>

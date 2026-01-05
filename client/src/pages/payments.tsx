@@ -34,6 +34,7 @@ import {
   Printer,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useAdmin } from "@/contexts/admin-context";
 import type { Payment, Member, InsertPayment, ClubSettings } from "@shared/schema";
 
 const FLOW_OPTIONS = [
@@ -56,6 +57,7 @@ interface ParsedTransaction {
 }
 
 export default function Payments() {
+  const { isAdmin } = useAdmin();
   const { toast } = useToast();
   const [flow, setFlow] = useState<"income" | "expense">("income");
   const [category, setCategory] = useState("월회비");
@@ -569,14 +571,15 @@ export default function Payments() {
       </div>
 
       <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <Card>
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <h2 className="font-semibold">수입/지출 관리</h2>
-            </div>
+        {isAdmin && (
+          <Card>
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                <h2 className="font-semibold">수입/지출 관리</h2>
+              </div>
 
-            <Tabs defaultValue="manual" className="w-full">
+              <Tabs defaultValue="manual" className="w-full">
               <TabsList className="grid w-full grid-cols-3 mb-4">
                 <TabsTrigger value="manual" data-testid="tab-manual">
                   <Plus className="h-4 w-4 mr-1" />
@@ -795,6 +798,7 @@ export default function Payments() {
             </Button>
           </CardContent>
         </Card>
+        )}
 
         <Card>
           <CardContent className="p-4 sm:p-6">
@@ -899,15 +903,17 @@ export default function Payments() {
                               <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
                                 {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
                               </span>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => handleDelete(payment.id)}
-                                data-testid={`button-delete-${payment.id}`}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
+                              {isAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => handleDelete(payment.id)}
+                                  data-testid={`button-delete-${payment.id}`}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              )}
                             </div>
                           </div>
                         ))}

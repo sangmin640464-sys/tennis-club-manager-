@@ -62,17 +62,17 @@ export default function Home() {
         {/* Mobile Header */}
         <div className="text-center mb-4 sm:mb-10 lg:hidden">
           <h1 className="text-xl font-bold tracking-tight text-foreground mb-0.5">
-            범서 테니스 클럽
+            범서클럽 관리 시스템
           </h1>
           <p className="text-primary text-[11px] font-medium">
-            클럽 관리 시스템
+            테니스 클럽
           </p>
         </div>
 
         {/* Desktop Header */}
         <div className="hidden lg:block text-center mb-12">
           <h1 className="text-5xl font-semibold tracking-tight text-foreground mb-4">
-            클럽 관리 시스템
+            범서클럽 관리 시스템
           </h1>
           <p className="text-muted-foreground text-lg">
             범서 테니스 클럽의 회원, 회비, 일정을 효율적으로 관리하세요
