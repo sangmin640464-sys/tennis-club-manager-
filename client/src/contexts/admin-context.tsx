@@ -5,12 +5,21 @@ interface AdminContextType {
   setIsAdmin: (value: boolean) => void;
   login: (password: string) => boolean;
   logout: () => void;
+  changePassword: (currentPassword: string, newPassword: string) => boolean;
 }
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
-const ADMIN_PASSWORD = "1111";
+const DEFAULT_PASSWORD = "1111";
 const ADMIN_KEY = "tennis_club_admin";
+const PASSWORD_KEY = "tennis_club_admin_password";
+
+const getStoredPassword = () => {
+  if (typeof window !== "undefined") {
+    return localStorage.getItem(PASSWORD_KEY) || DEFAULT_PASSWORD;
+  }
+  return DEFAULT_PASSWORD;
+};
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(() => {
@@ -29,7 +38,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, [isAdmin]);
 
   const login = (password: string) => {
-    if (password === ADMIN_PASSWORD) {
+    const currentPassword = getStoredPassword();
+    if (password === currentPassword) {
       setIsAdmin(true);
       return true;
     }
@@ -40,8 +50,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setIsAdmin(false);
   };
 
+  const changePassword = (currentPassword: string, newPassword: string) => {
+    const storedPassword = getStoredPassword();
+    if (currentPassword === storedPassword && newPassword.length >= 4) {
+      localStorage.setItem(PASSWORD_KEY, newPassword);
+      return true;
+    }
+    return false;
+  };
+
   return (
-    <AdminContext.Provider value={{ isAdmin, setIsAdmin, login, logout }}>
+    <AdminContext.Provider value={{ isAdmin, setIsAdmin, login, logout, changePassword }}>
       {children}
     </AdminContext.Provider>
   );

@@ -17,8 +17,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useAdmin } from "@/contexts/admin-context";
 
 export default function Settings() {
-  const { isAdmin, login, logout } = useAdmin();
+  const { isAdmin, login, logout, changePassword } = useAdmin();
   const [password, setPassword] = useState("");
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
   const { toast } = useToast();
 
   const handleLogin = () => {
@@ -34,6 +37,25 @@ export default function Settings() {
   const handleLogout = () => {
     logout();
     toast({ title: "관리자 모드에서 로그아웃했습니다" });
+  };
+
+  const handleChangePassword = () => {
+    if (newPw !== confirmPw) {
+      toast({ title: "새 비밀번호가 일치하지 않습니다", variant: "destructive" });
+      return;
+    }
+    if (newPw.length < 4) {
+      toast({ title: "비밀번호는 4자리 이상이어야 합니다", variant: "destructive" });
+      return;
+    }
+    if (changePassword(currentPw, newPw)) {
+      toast({ title: "비밀번호가 변경되었습니다" });
+      setCurrentPw("");
+      setNewPw("");
+      setConfirmPw("");
+    } else {
+      toast({ title: "현재 비밀번호가 틀렸습니다", variant: "destructive" });
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -142,6 +164,45 @@ export default function Settings() {
             </Card>
           </Link>
         </div>
+
+        <Card className="mt-6">
+          <CardContent className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <KeyRound className="h-4 w-4" />
+              비밀번호 변경
+            </h3>
+            <div className="space-y-3 max-w-sm">
+              <Input
+                type="password"
+                placeholder="현재 비밀번호"
+                value={currentPw}
+                onChange={(e) => setCurrentPw(e.target.value)}
+                data-testid="input-current-password"
+              />
+              <Input
+                type="password"
+                placeholder="새 비밀번호 (4자리 이상)"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                data-testid="input-new-password"
+              />
+              <Input
+                type="password"
+                placeholder="새 비밀번호 확인"
+                value={confirmPw}
+                onChange={(e) => setConfirmPw(e.target.value)}
+                data-testid="input-confirm-password"
+              />
+              <Button 
+                onClick={handleChangePassword}
+                disabled={!currentPw || !newPw || !confirmPw}
+                data-testid="button-change-password"
+              >
+                비밀번호 변경
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="flex justify-center mt-8">
           <Button 

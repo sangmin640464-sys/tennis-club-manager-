@@ -65,7 +65,7 @@ export default function Home() {
             범서클럽 관리 시스템
           </h1>
           <p className="text-primary text-[11px] font-medium">
-            테니스 클럽
+            테니스 클럽 <span className="text-muted-foreground">lsm ver.1.1</span>
           </p>
         </div>
 
@@ -77,6 +77,7 @@ export default function Home() {
           <p className="text-muted-foreground text-lg">
             범서 테니스 클럽의 회원, 회비, 일정을 효율적으로 관리하세요
           </p>
+          <p className="text-muted-foreground/60 text-sm mt-2">lsm ver.1.1</p>
         </div>
 
         {/* Mobile Grid - 2 columns, compact */}
