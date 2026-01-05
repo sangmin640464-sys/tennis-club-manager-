@@ -345,7 +345,7 @@ export default function Payments() {
       <div className="pb-0 min-h-full bg-background">
         <div className="bg-muted/50 border-b print:bg-white print:border-0">
           <div className="p-6 max-w-4xl mx-auto">
-            <div className="flex items-center gap-3 mb-4 print:hidden">
+            <div className="flex items-center gap-3 mb-4 mt-10 lg:mt-0 print:hidden">
               <Button variant="ghost" size="icon" onClick={() => setShowAuditReport(false)} data-testid="button-back-audit">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
