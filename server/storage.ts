@@ -11,6 +11,8 @@ import {
   type InsertPayment,
   type ClubSettings,
   type InsertClubSettings,
+  type ClubEvent,
+  type InsertClubEvent,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -45,6 +47,12 @@ export interface IStorage {
 
   getSettings(): Promise<ClubSettings | undefined>;
   updateSettings(settings: InsertClubSettings): Promise<ClubSettings>;
+
+  getClubEvents(): Promise<ClubEvent[]>;
+  getClubEvent(id: string): Promise<ClubEvent | undefined>;
+  createClubEvent(event: InsertClubEvent): Promise<ClubEvent>;
+  updateClubEvent(id: string, event: InsertClubEvent): Promise<ClubEvent | undefined>;
+  deleteClubEvent(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -54,6 +62,7 @@ export class MemStorage implements IStorage {
   private bookings: Map<string, Booking>;
   private payments: Map<string, Payment>;
   private settings: ClubSettings | undefined;
+  private clubEvents: Map<string, ClubEvent>;
 
   constructor() {
     this.users = new Map();
@@ -61,6 +70,7 @@ export class MemStorage implements IStorage {
     this.courts = new Map();
     this.bookings = new Map();
     this.payments = new Map();
+    this.clubEvents = new Map();
     this.initializeData();
   }
 
@@ -448,6 +458,36 @@ export class MemStorage implements IStorage {
     const id = this.settings?.id || randomUUID();
     this.settings = { ...insertSettings, id };
     return this.settings;
+  }
+
+  async getClubEvents(): Promise<ClubEvent[]> {
+    return Array.from(this.clubEvents.values());
+  }
+
+  async getClubEvent(id: string): Promise<ClubEvent | undefined> {
+    return this.clubEvents.get(id);
+  }
+
+  async createClubEvent(insertEvent: InsertClubEvent): Promise<ClubEvent> {
+    const id = randomUUID();
+    const event: ClubEvent = { ...insertEvent, id };
+    this.clubEvents.set(id, event);
+    return event;
+  }
+
+  async updateClubEvent(
+    id: string,
+    insertEvent: InsertClubEvent
+  ): Promise<ClubEvent | undefined> {
+    const existing = this.clubEvents.get(id);
+    if (!existing) return undefined;
+    const updated: ClubEvent = { ...insertEvent, id };
+    this.clubEvents.set(id, updated);
+    return updated;
+  }
+
+  async deleteClubEvent(id: string): Promise<boolean> {
+    return this.clubEvents.delete(id);
   }
 }
 

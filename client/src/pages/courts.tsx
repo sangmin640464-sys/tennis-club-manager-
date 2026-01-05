@@ -1,22 +1,12 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -35,223 +25,84 @@ import {
 } from "@/components/ui/form";
 import {
   Plus,
-  Calendar,
-  Clock,
   ChevronLeft,
   ChevronRight,
-  CircleDot,
   ArrowLeft,
+  Calendar as CalendarIcon,
+  Clock,
+  Trash2,
+  Edit2,
 } from "lucide-react";
 import { Link } from "wouter";
-import type { Court, Booking, Member, InsertBooking } from "@shared/schema";
+import type { ClubEvent, InsertClubEvent } from "@shared/schema";
 
-const bookingSchema = z.object({
-  courtId: z.string().min(1, "코트를 선택해주세요"),
-  memberId: z.string().min(1, "회원을 선택해주세요"),
+const eventSchema = z.object({
+  title: z.string().min(1, "일정명을 입력해주세요"),
   date: z.string().min(1, "날짜를 선택해주세요"),
-  startTime: z.string().min(1, "시작 시간을 선택해주세요"),
-  endTime: z.string().min(1, "종료 시간을 선택해주세요"),
-  status: z.string().default("confirmed"),
+  time: z.string().optional(),
+  description: z.string().optional(),
 });
 
-type BookingFormValues = z.infer<typeof bookingSchema>;
+type EventFormValues = z.infer<typeof eventSchema>;
 
-const timeSlots = [
-  "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
-  "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
-  "18:00", "19:00", "20:00", "21:00",
-];
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-function getWeekDates(startDate: Date): Date[] {
-  const dates: Date[] = [];
-  const start = new Date(startDate);
-  start.setDate(start.getDate() - start.getDay());
-  for (let i = 0; i < 7; i++) {
-    const date = new Date(start);
-    date.setDate(start.getDate() + i);
-    dates.push(date);
+function getCalendarDays(year: number, month: number) {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  const startDayOfWeek = firstDay.getDay();
+  
+  const days: (number | null)[] = [];
+  
+  for (let i = 0; i < startDayOfWeek; i++) {
+    days.push(null);
   }
-  return dates;
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    days.push(i);
+  }
+  
+  return days;
 }
 
-function formatDate(date: Date): string {
-  return date.toISOString().split("T")[0];
+function formatDateString(year: number, month: number, day: number): string {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function formatDisplayDate(date: Date): string {
-  const days = ["일", "월", "화", "수", "목", "금", "토"];
-  return `${date.getMonth() + 1}/${date.getDate()} (${days[date.getDay()]})`;
-}
-
-function CourtCard({ court, bookings }: { court: Court; bookings: Booking[] }) {
-  const today = formatDate(new Date());
-  const todaysBookings = bookings.filter(
-    (b) => b.courtId === court.id && b.date === today && b.status !== "cancelled"
-  );
-
-  return (
-    <Card className="overflow-visible">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-md bg-primary/10">
-            <CircleDot className="h-4 w-4 text-primary" />
-          </div>
-          <div>
-            <CardTitle className="text-base">{court.name}</CardTitle>
-            <p className="text-xs text-muted-foreground capitalize">{court.type}</p>
-          </div>
-        </div>
-        <Badge
-          variant={court.status === "available" ? "default" : "secondary"}
-        >
-          {court.status === "available" ? "이용가능" : "점검중"}
-        </Badge>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">시간당</span>
-          <span className="font-medium">₩{court.hourlyRate.toLocaleString()}</span>
-        </div>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">오늘 예약</span>
-          <span className="font-medium">{todaysBookings.length}건</span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function BookingGrid({
-  courts,
-  bookings,
-  members,
-  weekDates,
-  selectedDate,
-  onDateChange,
-}: {
-  courts: Court[];
-  bookings: Booking[];
-  members: Member[];
-  weekDates: Date[];
-  selectedDate: Date;
-  onDateChange: (date: Date) => void;
-}) {
-  const selectedDateStr = formatDate(selectedDate);
-
-  const getBooking = (courtId: string, time: string) => {
-    return bookings.find(
-      (b) =>
-        b.courtId === courtId &&
-        b.date === selectedDateStr &&
-        b.startTime <= time &&
-        b.endTime > time &&
-        b.status !== "cancelled"
-    );
-  };
-
-  const getMemberName = (memberId: string) =>
-    members.find((m) => m.id === memberId)?.name || "Unknown";
-
-  return (
-    <Card className="col-span-full overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b">
-        <CardTitle className="text-lg font-semibold flex items-center gap-2">
-          <Calendar className="h-5 w-5" />
-          주간 예약 현황
-        </CardTitle>
-        <div className="flex items-center gap-2">
-          {weekDates.map((date) => (
-            <Button
-              key={date.toISOString()}
-              variant={formatDate(date) === selectedDateStr ? "default" : "outline"}
-              size="sm"
-              onClick={() => onDateChange(date)}
-              className="min-w-[70px]"
-              data-testid={`button-date-${formatDate(date)}`}
-            >
-              {formatDisplayDate(date)}
-            </Button>
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/30">
-              <tr>
-                <th className="p-3 text-left font-medium text-muted-foreground w-20">
-                  <Clock className="h-4 w-4 inline-block mr-1" />
-                  시간
-                </th>
-                {courts.map((court) => (
-                  <th
-                    key={court.id}
-                    className="p-3 text-center font-medium min-w-[120px]"
-                  >
-                    {court.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {timeSlots.map((time) => (
-                <tr key={time} className="border-b last:border-b-0">
-                  <td className="p-3 font-mono text-muted-foreground">{time}</td>
-                  {courts.map((court) => {
-                    const booking = getBooking(court.id, time);
-                    return (
-                      <td
-                        key={`${court.id}-${time}`}
-                        className="p-2 text-center"
-                      >
-                        {booking ? (
-                          <div
-                            className="bg-primary/10 text-primary rounded-md px-2 py-1 text-xs font-medium truncate"
-                            title={getMemberName(booking.memberId)}
-                          >
-                            {getMemberName(booking.memberId)}
-                          </div>
-                        ) : court.status === "available" ? (
-                          <div className="text-muted-foreground/50">-</div>
-                        ) : (
-                          <div className="text-destructive/50 text-xs">점검</div>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function NewBookingDialog({
-  courts,
-  members,
+function EventFormDialog({
+  event,
   open,
   onOpenChange,
+  selectedDate,
 }: {
-  courts: Court[];
-  members: Member[];
+  event?: ClubEvent;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  selectedDate?: string;
 }) {
   const { toast } = useToast();
-  const getDefaultValues = () => ({
-    courtId: "",
-    memberId: "",
-    date: formatDate(new Date()),
-    startTime: "",
-    endTime: "",
-    status: "confirmed",
-  });
+  const isEditing = !!event;
 
-  const form = useForm<BookingFormValues>({
-    resolver: zodResolver(bookingSchema),
+  const getDefaultValues = (): EventFormValues => {
+    if (event) {
+      return {
+        title: event.title,
+        date: event.date,
+        time: event.time || "",
+        description: event.description || "",
+      };
+    }
+    return {
+      title: "",
+      date: selectedDate || new Date().toISOString().split("T")[0],
+      time: "",
+      description: "",
+    };
+  };
+
+  const form = useForm<EventFormValues>({
+    resolver: zodResolver(eventSchema),
     defaultValues: getDefaultValues(),
   });
 
@@ -259,81 +110,68 @@ function NewBookingDialog({
     if (open) {
       form.reset(getDefaultValues());
     }
-  }, [open]);
+  }, [open, event, selectedDate]);
 
-  const createBooking = useMutation({
-    mutationFn: async (data: InsertBooking) => {
-      return apiRequest("POST", "/api/bookings", data);
+  const createEvent = useMutation({
+    mutationFn: async (data: InsertClubEvent) => {
+      return apiRequest("POST", "/api/events", data);
     },
     onSuccess: () => {
       onOpenChange(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/bookings"] });
-      toast({ title: "예약이 완료되었습니다" });
+      queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      toast({ title: "일정이 추가되었습니다" });
     },
     onError: () => {
-      toast({ title: "예약에 실패했습니다", variant: "destructive" });
+      toast({ title: "일정 추가에 실패했습니다", variant: "destructive" });
     },
   });
 
-  const onSubmit = (data: BookingFormValues) => {
-    createBooking.mutate(data as InsertBooking);
-  };
+  const updateEvent = useMutation({
+    mutationFn: async (data: InsertClubEvent) => {
+      return apiRequest("PATCH", `/api/events/${event?.id}`, data);
+    },
+    onSuccess: () => {
+      onOpenChange(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      toast({ title: "일정이 수정되었습니다" });
+    },
+    onError: () => {
+      toast({ title: "일정 수정에 실패했습니다", variant: "destructive" });
+    },
+  });
 
-  const availableCourts = courts.filter((c) => c.status === "available");
-  const activeMembers = members.filter((m) => m.status === "active");
+  const onSubmit = (data: EventFormValues) => {
+    const eventData: InsertClubEvent = {
+      title: data.title,
+      date: data.date,
+      time: data.time || null,
+      description: data.description || null,
+    };
+    
+    if (isEditing) {
+      updateEvent.mutate(eventData);
+    } else {
+      createEvent.mutate(eventData);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>새 예약</DialogTitle>
+          <DialogTitle>{isEditing ? "일정 수정" : "새 일정"}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="courtId"
+              name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>코트</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-court">
-                        <SelectValue placeholder="코트 선택" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {availableCourts.map((court) => (
-                        <SelectItem key={court.id} value={court.id}>
-                          {court.name} - ₩{court.hourlyRate.toLocaleString()}/시간
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="memberId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>회원</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-member">
-                        <SelectValue placeholder="회원 선택" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {activeMembers.map((member) => (
-                        <SelectItem key={member.id} value={member.id}>
-                          {member.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>일정명</FormLabel>
+                  <FormControl>
+                    <Input placeholder="일정명 입력" {...field} data-testid="input-event-title" />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -345,62 +183,38 @@ function NewBookingDialog({
                 <FormItem>
                   <FormLabel>날짜</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} data-testid="input-date" />
+                    <Input type="date" {...field} data-testid="input-event-date" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="startTime"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>시작 시간</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-start-time">
-                          <SelectValue placeholder="시작" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {timeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="endTime"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>종료 시간</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-end-time">
-                          <SelectValue placeholder="종료" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {timeSlots.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="time"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>시간 (선택)</FormLabel>
+                  <FormControl>
+                    <Input type="time" {...field} data-testid="input-event-time" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>설명 (선택)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="설명 입력" {...field} data-testid="input-event-description" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 type="button"
@@ -409,8 +223,12 @@ function NewBookingDialog({
               >
                 취소
               </Button>
-              <Button type="submit" disabled={createBooking.isPending} data-testid="button-submit-booking">
-                {createBooking.isPending ? "예약 중..." : "예약하기"}
+              <Button 
+                type="submit" 
+                disabled={createEvent.isPending || updateEvent.isPending} 
+                data-testid="button-submit-event"
+              >
+                {createEvent.isPending || updateEvent.isPending ? "저장 중..." : "저장"}
               </Button>
             </div>
           </form>
@@ -420,34 +238,80 @@ function NewBookingDialog({
   );
 }
 
-export default function Courts() {
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
-  const weekDates = getWeekDates(selectedDate);
+export default function Schedule() {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<ClubEvent | undefined>(undefined);
+  const { toast } = useToast();
 
-  const { data: courts = [], isLoading: courtsLoading } = useQuery<Court[]>({
-    queryKey: ["/api/courts"],
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const calendarDays = getCalendarDays(year, month);
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data: events = [], isLoading } = useQuery<ClubEvent[]>({
+    queryKey: ["/api/events"],
   });
 
-  const { data: bookings = [], isLoading: bookingsLoading } = useQuery<Booking[]>({
-    queryKey: ["/api/bookings"],
+  const deleteEvent = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/events/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      toast({ title: "일정이 삭제되었습니다" });
+    },
+    onError: () => {
+      toast({ title: "일정 삭제에 실패했습니다", variant: "destructive" });
+    },
   });
 
-  const { data: members = [], isLoading: membersLoading } = useQuery<Member[]>({
-    queryKey: ["/api/members"],
-  });
-
-  const isLoading = courtsLoading || bookingsLoading || membersLoading;
-
-  const navigateWeek = (direction: number) => {
-    const newDate = new Date(selectedDate);
-    newDate.setDate(newDate.getDate() + direction * 7);
-    setSelectedDate(newDate);
+  const navigateMonth = (direction: number) => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() + direction);
+    setCurrentDate(newDate);
   };
+
+  const getEventsForDate = (dateStr: string) => {
+    return events.filter(e => e.date === dateStr);
+  };
+
+  const handleDayClick = (day: number | null) => {
+    if (day === null) return;
+    const dateStr = formatDateString(year, month, day);
+    setSelectedDate(dateStr);
+  };
+
+  const handleAddEvent = () => {
+    setEditingEvent(undefined);
+    setEventDialogOpen(true);
+  };
+
+  const handleEditEvent = (event: ClubEvent) => {
+    setEditingEvent(event);
+    setEventDialogOpen(true);
+  };
+
+  const handleDeleteEvent = (id: string) => {
+    if (confirm("이 일정을 삭제하시겠습니까?")) {
+      deleteEvent.mutate(id);
+    }
+  };
+
+  const sortedEvents = [...events].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    if (a.time && b.time) return a.time.localeCompare(b.time);
+    if (a.time) return -1;
+    if (b.time) return 1;
+    return 0;
+  });
+
+  const upcomingEvents = sortedEvents.filter(e => e.date >= today);
 
   return (
     <div className="pb-20 min-h-full bg-background">
-      <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      <div className="p-6 space-y-6 max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/">
@@ -460,64 +324,166 @@ export default function Courts() {
               <p className="text-sm text-muted-foreground">정기모임 및 주요 행사를 확인합니다</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => navigateWeek(-1)}
-              data-testid="button-prev-week"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => navigateWeek(1)}
-              data-testid="button-next-week"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-            <Button onClick={() => setBookingDialogOpen(true)} data-testid="button-new-booking">
-              <Plus className="h-4 w-4 mr-2" />
-              새 예약
-            </Button>
-          </div>
+          <Button onClick={handleAddEvent} data-testid="button-new-event">
+            <Plus className="h-4 w-4 mr-2" />
+            일정 추가
+          </Button>
         </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {isLoading
-          ? [1, 2, 3, 4].map((i) => (
-              <Card key={i}>
-                <CardHeader className="pb-3">
-                  <Skeleton className="h-5 w-24" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-4 w-full mb-2" />
-                  <Skeleton className="h-4 w-2/3" />
-                </CardContent>
-              </Card>
-            ))
-          : courts.map((court) => (
-              <CourtCard key={court.id} court={court} bookings={bookings} />
-            ))}
-      </div>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigateMonth(-1)}
+                data-testid="button-prev-month"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <h2 className="text-lg font-semibold" data-testid="text-current-month">
+                {year}년 {month + 1}월
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigateMonth(1)}
+                data-testid="button-next-month"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-7 gap-1 mb-2">
+              {DAYS.map((day, i) => (
+                <div 
+                  key={day} 
+                  className={`text-center text-sm font-medium py-2 ${
+                    i === 0 ? "text-red-500" : i === 6 ? "text-blue-500" : "text-muted-foreground"
+                  }`}
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+            
+            <div className="grid grid-cols-7 gap-1">
+              {calendarDays.map((day, index) => {
+                if (day === null) {
+                  return <div key={`empty-${index}`} className="aspect-square" />;
+                }
+                
+                const dateStr = formatDateString(year, month, day);
+                const dayEvents = getEventsForDate(dateStr);
+                const isToday = dateStr === today;
+                const isSelected = dateStr === selectedDate;
+                const dayOfWeek = (index % 7);
+                
+                return (
+                  <button
+                    key={day}
+                    onClick={() => handleDayClick(day)}
+                    className={`
+                      aspect-square p-1 rounded-md text-sm relative
+                      hover-elevate active-elevate-2
+                      ${isToday ? "bg-primary text-primary-foreground" : ""}
+                      ${isSelected && !isToday ? "bg-accent" : ""}
+                      ${dayOfWeek === 0 && !isToday ? "text-red-500" : ""}
+                      ${dayOfWeek === 6 && !isToday ? "text-blue-500" : ""}
+                    `}
+                    data-testid={`button-day-${day}`}
+                  >
+                    <span className="block">{day}</span>
+                    {dayEvents.length > 0 && (
+                      <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${isToday ? "bg-primary-foreground" : "bg-primary"}`} />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
-      {!isLoading && (
-        <BookingGrid
-          courts={courts}
-          bookings={bookings}
-          members={members}
-          weekDates={weekDates}
-          selectedDate={selectedDate}
-          onDateChange={setSelectedDate}
-        />
-      )}
+        <div className="space-y-3">
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <CalendarIcon className="h-5 w-5" />
+            {selectedDate ? `${selectedDate} 일정` : "다가오는 일정"}
+          </h3>
+          
+          {isLoading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(selectedDate ? getEventsForDate(selectedDate) : upcomingEvents).length === 0 ? (
+                <Card>
+                  <CardContent className="p-4 text-center text-muted-foreground">
+                    {selectedDate ? "이 날짜에 등록된 일정이 없습니다" : "다가오는 일정이 없습니다"}
+                  </CardContent>
+                </Card>
+              ) : (
+                (selectedDate ? getEventsForDate(selectedDate) : upcomingEvents).map((event) => (
+                  <Card key={event.id} className="hover-elevate">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium" data-testid={`text-event-title-${event.id}`}>
+                              {event.title}
+                            </span>
+                            {!selectedDate && (
+                              <span className="text-sm text-muted-foreground">
+                                {event.date}
+                              </span>
+                            )}
+                            {event.time && (
+                              <span className="text-sm text-muted-foreground flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {event.time}
+                              </span>
+                            )}
+                          </div>
+                          {event.description && (
+                            <p className="text-sm text-muted-foreground mt-1 truncate">
+                              {event.description}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditEvent(event)}
+                            data-testid={`button-edit-event-${event.id}`}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteEvent(event.id)}
+                            data-testid={`button-delete-event-${event.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          )}
+        </div>
 
-        <NewBookingDialog
-          courts={courts}
-          members={members}
-          open={bookingDialogOpen}
-          onOpenChange={setBookingDialogOpen}
+        <EventFormDialog
+          event={editingEvent}
+          open={eventDialogOpen}
+          onOpenChange={setEventDialogOpen}
+          selectedDate={selectedDate || undefined}
         />
       </div>
     </div>

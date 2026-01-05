@@ -93,3 +93,16 @@ export const clubSettings = pgTable("club_settings", {
 export const insertClubSettingsSchema = createInsertSchema(clubSettings).omit({ id: true });
 export type InsertClubSettings = z.infer<typeof insertClubSettingsSchema>;
 export type ClubSettings = typeof clubSettings.$inferSelect;
+
+// Club events/schedules
+export const clubEvents = pgTable("club_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  date: text("date").notNull(),
+  time: text("time"),
+  description: text("description"),
+});
+
+export const insertClubEventSchema = createInsertSchema(clubEvents).omit({ id: true });
+export type InsertClubEvent = z.infer<typeof insertClubEventSchema>;
+export type ClubEvent = typeof clubEvents.$inferSelect;
