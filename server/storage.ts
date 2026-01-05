@@ -23,6 +23,7 @@ import {
   type InsertMeetingEntry,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { PostgresStorage } from "./postgres-storage";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -709,7 +710,5 @@ export class MemStorage implements IStorage {
     return true;
   }
 }
-
-import { PostgresStorage } from "./postgres-storage";
 
 export const storage: IStorage = new PostgresStorage();
