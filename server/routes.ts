@@ -8,6 +8,8 @@ import {
   insertPaymentSchema,
   insertClubSettingsSchema,
   insertClubEventSchema,
+  insertTournamentSchema,
+  insertTournamentEntrySchema,
 } from "@shared/schema";
 import { parseReceiptImage, parsePaymentText } from "./ai-parser";
 
@@ -406,6 +408,120 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete event" });
+    }
+  });
+
+  app.get("/api/tournaments", async (req, res) => {
+    try {
+      const tournaments = await storage.getTournaments();
+      res.json(tournaments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tournaments" });
+    }
+  });
+
+  app.get("/api/tournaments/:id", async (req, res) => {
+    try {
+      const tournament = await storage.getTournament(req.params.id);
+      if (!tournament) {
+        return res.status(404).json({ error: "Tournament not found" });
+      }
+      res.json(tournament);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tournament" });
+    }
+  });
+
+  app.post("/api/tournaments", async (req, res) => {
+    try {
+      const result = insertTournamentSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const tournament = await storage.createTournament(result.data);
+      res.status(201).json(tournament);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create tournament" });
+    }
+  });
+
+  app.patch("/api/tournaments/:id", async (req, res) => {
+    try {
+      const result = insertTournamentSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const tournament = await storage.updateTournament(req.params.id, result.data);
+      if (!tournament) {
+        return res.status(404).json({ error: "Tournament not found" });
+      }
+      res.json(tournament);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update tournament" });
+    }
+  });
+
+  app.delete("/api/tournaments/:id", async (req, res) => {
+    try {
+      await storage.deleteTournamentEntriesByTournament(req.params.id);
+      const deleted = await storage.deleteTournament(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Tournament not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete tournament" });
+    }
+  });
+
+  app.get("/api/tournaments/:tournamentId/entries", async (req, res) => {
+    try {
+      const entries = await storage.getTournamentEntries(req.params.tournamentId);
+      res.json(entries);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch entries" });
+    }
+  });
+
+  app.post("/api/tournaments/:tournamentId/entries", async (req, res) => {
+    try {
+      const data = { ...req.body, tournamentId: req.params.tournamentId };
+      const result = insertTournamentEntrySchema.safeParse(data);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const entry = await storage.createTournamentEntry(result.data);
+      res.status(201).json(entry);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create entry" });
+    }
+  });
+
+  app.patch("/api/tournament-entries/:id", async (req, res) => {
+    try {
+      const result = insertTournamentEntrySchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.errors });
+      }
+      const entry = await storage.updateTournamentEntry(req.params.id, result.data);
+      if (!entry) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      res.json(entry);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update entry" });
+    }
+  });
+
+  app.delete("/api/tournament-entries/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteTournamentEntry(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete entry" });
     }
   });
 
