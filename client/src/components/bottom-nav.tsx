@@ -5,7 +5,7 @@ import {
   CreditCard,
   Calendar,
   ListOrdered,
-  Heart,
+  Trophy,
 } from "lucide-react";
 
 const navItems = [
@@ -14,7 +14,7 @@ const navItems = [
   { icon: CreditCard, label: "회비관리", href: "/payments" },
   { icon: Calendar, label: "일정", href: "/courts" },
   { icon: ListOrdered, label: "단체전", href: "/team-match" },
-  { icon: Heart, label: "월례회", href: "/monthly-meeting" },
+  { icon: Trophy, label: "월례회", href: "/monthly-meeting" },
 ];
 
 export function BottomNav() {
