@@ -74,7 +74,7 @@ const ROLE_ORDER: Record<string, number> = {
   "회원": 100
 };
 const PAYMENT_METHOD_OPTIONS = ["1년완납", "자동이체", "미정", "지원"];
-const STATUS_OPTIONS = ["납입중", "1년 완납(33만원)", "1년 완납(55만원)", "1년 완납(부부)", "1년 완납(지원)"];
+const STATUS_OPTIONS = ["납입중", "1년 완납(33만원)", "1년 완납(55만원)", "1년 완납(부부)", "1년 완납(지원)", "병가", "휴회"];
 
 const STATUS_AMOUNT_MAP: Record<string, number> = {
   "1년 완납(33만원)": 330000,
