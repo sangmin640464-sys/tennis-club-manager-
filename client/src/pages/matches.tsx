@@ -221,40 +221,58 @@ function PrintPreview({
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body { 
               font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, sans-serif;
-              padding: 20mm;
-              font-size: 11pt;
+              padding: 15mm;
+              font-size: 10pt;
             }
             h1 { 
               text-align: center; 
-              font-size: 18pt; 
-              margin-bottom: 8mm;
+              font-size: 16pt; 
+              margin-bottom: 6mm;
               font-weight: 700;
             }
-            h2 { 
-              font-size: 12pt; 
-              margin: 6mm 0 3mm;
-              padding-bottom: 2mm;
-              border-bottom: 1px solid #333;
-              font-weight: 600;
+            .columns-container {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 4mm;
+              justify-content: flex-start;
             }
-            .players {
-              display: grid;
-              grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-              gap: 2mm;
+            .division-column {
+              flex: 0 0 auto;
+              min-width: 70px;
+              border: 1px solid #ccc;
+              border-radius: 4px;
+            }
+            .division-header {
+              background: #f5f5f5;
+              padding: 3mm 4mm;
+              font-weight: 600;
+              font-size: 10pt;
+              text-align: center;
+              border-bottom: 1px solid #ccc;
+            }
+            .division-count {
+              font-weight: 400;
+              font-size: 9pt;
+              color: #666;
+            }
+            .player-list {
+              padding: 2mm;
             }
             .player {
-              padding: 2mm 3mm;
+              padding: 1.5mm 2mm;
+              font-size: 10pt;
             }
             .leader {
               font-weight: 600;
             }
-            .leader::after {
-              content: " (리더)";
-              font-size: 9pt;
+            .leader-badge {
+              font-size: 8pt;
               color: #666;
+              margin-left: 1mm;
             }
             @media print {
-              body { padding: 10mm; }
+              body { padding: 8mm; }
+              .division-column { break-inside: avoid; }
             }
           </style>
         </head>
@@ -270,9 +288,11 @@ function PrintPreview({
     }, 250);
   };
 
+  const divisionEntries = Object.entries(entriesByDivision);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2">
             <span>출전명단 미리보기</span>
@@ -288,34 +308,41 @@ function PrintPreview({
             {tournament?.year} {tournament?.name} 출전명단
           </h1>
 
-          {Object.keys(entriesByDivision).length === 0 ? (
+          {divisionEntries.length === 0 ? (
             <p className="text-center text-muted-foreground">
               출전 선수가 없습니다
             </p>
           ) : (
-            Object.entries(entriesByDivision).map(([division, divEntries]) => (
-              <div key={division} className="mb-4">
-                <h2 className="font-semibold text-base border-b pb-1 mb-2">
-                  {division} ({divEntries.length}명)
-                </h2>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {divEntries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={entry.isLeader ? "font-semibold" : ""}
-                    >
-                      {getMemberName(entry.memberId)}
-                      {entry.isLeader === 1 && (
-                        <span className="text-xs text-muted-foreground">
-                          {" "}
-                          (리더)
-                        </span>
-                      )}
-                    </div>
-                  ))}
+            <div className="columns-container flex flex-wrap gap-3">
+              {divisionEntries.map(([division, divEntries]) => (
+                <div
+                  key={division}
+                  className="division-column border rounded-md min-w-[100px] flex-shrink-0"
+                >
+                  <div className="division-header bg-muted px-3 py-2 text-center font-semibold text-sm border-b">
+                    {division}
+                    <span className="division-count text-xs text-muted-foreground ml-1">
+                      ({divEntries.length})
+                    </span>
+                  </div>
+                  <div className="player-list p-2">
+                    {divEntries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className={`player py-1 px-2 text-sm ${entry.isLeader ? "leader font-semibold" : ""}`}
+                      >
+                        {getMemberName(entry.memberId)}
+                        {entry.isLeader === 1 && (
+                          <span className="leader-badge text-xs text-muted-foreground ml-1">
+                            *
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       </DialogContent>
