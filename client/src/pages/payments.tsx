@@ -518,7 +518,7 @@ export default function Payments() {
     <div className="pb-20 min-h-full bg-background">
       <div className="bg-muted/50 border-b">
         <div className="p-6 max-w-4xl mx-auto">
-          <div className="flex items-center gap-3 mb-4 mt-10 lg:mt-0">
+          <div className="flex items-center gap-3 mb-4">
             <Link href="/">
               <Button variant="ghost" size="icon" data-testid="button-back">
                 <ArrowLeft className="h-5 w-5" />
@@ -528,7 +528,7 @@ export default function Payments() {
               <h1 className="text-xl font-bold" data-testid="text-page-title">범서클럽 회비 관리</h1>
               <p className="text-sm text-muted-foreground">클럽 자산 및 수입/지출을 관리합니다.</p>
             </div>
-            <Button variant="outline" size="icon" onClick={() => setShowAuditReport(true)} data-testid="button-audit-report">
+            <Button variant="outline" size="icon" className="mr-10" onClick={() => setShowAuditReport(true)} data-testid="button-audit-report">
               <FileText className="h-5 w-5" />
             </Button>
           </div>
