@@ -70,7 +70,8 @@ export default function Payments() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedMonth, setSelectedMonth] = useState("all");
+  const [filterYear, setFilterYear] = useState("all");
+  const [filterMonth, setFilterMonth] = useState("all");
   const [showAuditReport, setShowAuditReport] = useState(false);
   const [auditYear, setAuditYear] = useState(new Date().getFullYear().toString());
 
@@ -246,8 +247,15 @@ export default function Payments() {
   const filteredPayments = useMemo(() => {
     let filtered = [...payments];
 
-    if (selectedMonth !== "all") {
-      filtered = filtered.filter((p) => p.date.startsWith(selectedMonth));
+    if (filterYear !== "all") {
+      filtered = filtered.filter((p) => p.date.startsWith(filterYear));
+    }
+
+    if (filterMonth !== "all") {
+      filtered = filtered.filter((p) => {
+        const paymentMonth = p.date.substring(5, 7);
+        return paymentMonth === filterMonth;
+      });
     }
 
     if (searchQuery.trim()) {
@@ -262,7 +270,7 @@ export default function Payments() {
     }
 
     return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [payments, selectedMonth, searchQuery, members]);
+  }, [payments, filterYear, filterMonth, searchQuery, members]);
 
   const paymentsByMonth = useMemo(() => {
     const grouped: Record<string, Payment[]> = {};
@@ -801,19 +809,31 @@ export default function Payments() {
                     placeholder="검색 (분류, 내용, 회원)"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 w-48"
+                    className="pl-9 w-40"
                     data-testid="input-search-payments"
                   />
                 </div>
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="w-32" data-testid="select-filter-month">
-                    <SelectValue placeholder="월 선택" />
+                <Select value={filterYear} onValueChange={setFilterYear}>
+                  <SelectTrigger className="w-24" data-testid="select-filter-year">
+                    <SelectValue placeholder="연도" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">전체</SelectItem>
-                    {availableMonths.map((m) => (
-                      <SelectItem key={m} value={m}>{formatMonthLabel(m)}</SelectItem>
+                    {availableYears.map((y) => (
+                      <SelectItem key={y} value={y}>{y}년</SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterMonth} onValueChange={setFilterMonth}>
+                  <SelectTrigger className="w-20" data-testid="select-filter-month">
+                    <SelectValue placeholder="월" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">전체</SelectItem>
+                    {Array.from({ length: 12 }, (_, i) => {
+                      const m = String(i + 1).padStart(2, "0");
+                      return <SelectItem key={m} value={m}>{i + 1}월</SelectItem>;
+                    })}
                   </SelectContent>
                 </Select>
               </div>
@@ -829,7 +849,7 @@ export default function Payments() {
               <div className="text-center py-8 text-muted-foreground">
                 <Wallet className="h-12 w-12 mx-auto mb-3 opacity-50" />
                 <p>
-                  {searchQuery || selectedMonth !== "all"
+                  {searchQuery || filterYear !== "all" || filterMonth !== "all"
                     ? "검색 결과가 없습니다"
                     : "등록된 거래 내역이 없습니다"}
                 </p>
