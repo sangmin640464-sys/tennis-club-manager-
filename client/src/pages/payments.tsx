@@ -342,7 +342,7 @@ export default function Payments() {
 
   if (showAuditReport) {
     return (
-      <div className="pb-20 min-h-full bg-background">
+      <div className="pb-0 min-h-full bg-background">
         <div className="bg-muted/50 border-b print:bg-white print:border-0">
           <div className="p-6 max-w-4xl mx-auto">
             <div className="flex items-center gap-3 mb-4 print:hidden">
@@ -363,12 +363,9 @@ export default function Payments() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableYears.map((year) => (
-                    <SelectItem key={year} value={year}>{year}년</SelectItem>
-                  ))}
-                  {!availableYears.includes(new Date().getFullYear().toString()) && (
-                    <SelectItem value={new Date().getFullYear().toString()}>{new Date().getFullYear()}년</SelectItem>
-                  )}
+                  <SelectItem value="2026">2026년</SelectItem>
+                  <SelectItem value="2027">2027년</SelectItem>
+                  <SelectItem value="2028">2028년</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -379,6 +376,7 @@ export default function Payments() {
           <div className="text-center mb-8 hidden print:block">
             <h1 className="text-2xl font-bold mb-2">{clubSettings?.[0]?.clubName || "범서 테니스 클럽"}</h1>
             <h2 className="text-xl font-semibold">{auditYear}년 감사 보고서</h2>
+            <p className="text-base mt-4">범서 테니스 클럽의 회계 감사를 보고합니다.</p>
             <p className="text-sm text-muted-foreground mt-2">
               작성일: {new Date().toLocaleDateString("ko-KR")}
             </p>
@@ -819,9 +817,9 @@ export default function Payments() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">전체</SelectItem>
-                    {availableYears.map((y) => (
-                      <SelectItem key={y} value={y}>{y}년</SelectItem>
-                    ))}
+                    <SelectItem value="2026">2026년</SelectItem>
+                    <SelectItem value="2027">2027년</SelectItem>
+                    <SelectItem value="2028">2028년</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={filterMonth} onValueChange={setFilterMonth}>
