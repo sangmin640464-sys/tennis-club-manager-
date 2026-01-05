@@ -106,3 +106,35 @@ export const clubEvents = pgTable("club_events", {
 export const insertClubEventSchema = createInsertSchema(clubEvents).omit({ id: true });
 export type InsertClubEvent = z.infer<typeof insertClubEventSchema>;
 export type ClubEvent = typeof clubEvents.$inferSelect;
+
+// Tournaments table
+export const tournaments = pgTable("tournaments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  year: text("year").notNull(),
+  description: text("description"),
+});
+
+export const insertTournamentSchema = createInsertSchema(tournaments).omit({ id: true });
+export type InsertTournament = z.infer<typeof insertTournamentSchema>;
+export type Tournament = typeof tournaments.$inferSelect;
+
+// Tournament entries (player assignments to tournaments/divisions)
+export const tournamentEntries = pgTable("tournament_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tournamentId: varchar("tournament_id").notNull(),
+  memberId: varchar("member_id").notNull(),
+  division: text("division").notNull().default("미지정"), // 왕중왕부, 금배1, 금배2, 은배1, 은배2, 동배1-4, 여자금배, 여자은배, 테린이1, 테린이2
+  isLeader: integer("is_leader").notNull().default(0), // 0 = false, 1 = true
+});
+
+export const insertTournamentEntrySchema = createInsertSchema(tournamentEntries).omit({ id: true });
+export type InsertTournamentEntry = z.infer<typeof insertTournamentEntrySchema>;
+export type TournamentEntry = typeof tournamentEntries.$inferSelect;
+
+// Division constants for UI
+export const DIVISIONS = [
+  "왕중왕부", "금배1", "금배2", "은배1", "은배2",
+  "동배1", "동배2", "동배3", "동배4",
+  "여자금배", "여자은배", "테린이1", "테린이2", "미지정"
+] as const;
