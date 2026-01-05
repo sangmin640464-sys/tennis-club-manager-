@@ -351,12 +351,12 @@ export default function Payments() {
               <Button variant="ghost" size="icon" onClick={() => setShowAuditReport(false)} data-testid="button-back-audit">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <div className="text-center flex-1">
-                <h1 className="text-xl font-bold">연간 감사 보고서</h1>
-              </div>
               <Button variant="outline" size="icon" onClick={handlePrintAuditReport} data-testid="button-print-audit">
                 <Printer className="h-5 w-5" />
               </Button>
+              <div className="text-center flex-1">
+                <h1 className="text-xl font-bold">연간 감사 보고서</h1>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 mb-4 print:hidden">

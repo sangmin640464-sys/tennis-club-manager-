@@ -649,6 +649,7 @@ export default function Matches() {
                                   leftMember &&
                                   handleDivisionChange(leftMember.id, value)
                                 }
+                                disabled={!isAdmin}
                               >
                                 <SelectTrigger
                                   className="w-28"
@@ -673,6 +674,7 @@ export default function Matches() {
                                   leftMember &&
                                   handleLeaderToggle(leftMember.id)
                                 }
+                                disabled={!isAdmin}
                                 className={
                                   leftEntry?.isLeader === 1
                                     ? "text-yellow-500"
@@ -694,6 +696,7 @@ export default function Matches() {
                                   onValueChange={(value) =>
                                     handleDivisionChange(rightMember.id, value)
                                   }
+                                  disabled={!isAdmin}
                                 >
                                   <SelectTrigger
                                     className="w-28"
@@ -719,6 +722,7 @@ export default function Matches() {
                                   onClick={() =>
                                     handleLeaderToggle(rightMember.id)
                                   }
+                                  disabled={!isAdmin}
                                   className={
                                     rightEntry?.isLeader === 1
                                       ? "text-yellow-500"
