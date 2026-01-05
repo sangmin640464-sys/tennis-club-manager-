@@ -138,3 +138,31 @@ export const DIVISIONS = [
   "동배1", "동배2", "동배3", "동배4",
   "여자금배", "여자은배", "테린이1", "테린이2", "미지정"
 ] as const;
+
+// Monthly meetings table
+export const monthlyMeetings = pgTable("monthly_meetings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  year: text("year").notNull(),
+  month: text("month").notNull(),
+});
+
+export const insertMonthlyMeetingSchema = createInsertSchema(monthlyMeetings).omit({ id: true });
+export type InsertMonthlyMeeting = z.infer<typeof insertMonthlyMeetingSchema>;
+export type MonthlyMeeting = typeof monthlyMeetings.$inferSelect;
+
+// Monthly meeting entries (member assignments to groups)
+export const meetingEntries = pgTable("meeting_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  meetingId: varchar("meeting_id").notNull(),
+  memberId: varchar("member_id").notNull(),
+  groupName: text("group_name").notNull().default("A"), // A, B, C, D, E
+  attended: integer("attended").notNull().default(0), // 0 = false, 1 = true
+  notes: text("notes"),
+});
+
+export const insertMeetingEntrySchema = createInsertSchema(meetingEntries).omit({ id: true });
+export type InsertMeetingEntry = z.infer<typeof insertMeetingEntrySchema>;
+export type MeetingEntry = typeof meetingEntries.$inferSelect;
+
+// Group constants for monthly meetings
+export const MEETING_GROUPS = ["A", "B", "C", "D", "E"] as const;
