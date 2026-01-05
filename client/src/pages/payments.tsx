@@ -28,7 +28,6 @@ import {
   MessageSquare,
   Sparkles,
   Loader2,
-  Upload,
   Search,
   FileText,
   Printer,
@@ -66,7 +65,6 @@ export default function Payments() {
   const [description, setDescription] = useState("");
   const [memberId, setMemberId] = useState("");
   const [paymentText, setPaymentText] = useState("");
-  const [isParsingReceipt, setIsParsingReceipt] = useState(false);
   const [isParsingText, setIsParsingText] = useState(false);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -133,34 +131,6 @@ export default function Payments() {
     toast({ title: "AI가 정보를 추출했습니다. 확인 후 등록해주세요." });
   };
 
-  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsParsingReceipt(true);
-    
-    try {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64 = event.target?.result as string;
-        setReceiptPreview(base64);
-
-        try {
-          const response = await apiRequest("POST", "/api/ai/parse-receipt", { image: base64 });
-          const parsed = await response.json() as ParsedTransaction;
-          applyParsedData(parsed);
-        } catch (error) {
-          toast({ title: "영수증 분석에 실패했습니다", variant: "destructive" });
-        } finally {
-          setIsParsingReceipt(false);
-        }
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      setIsParsingReceipt(false);
-      toast({ title: "파일 읽기에 실패했습니다", variant: "destructive" });
-    }
-  };
 
   const handleParseText = async () => {
     if (!paymentText.trim()) {
@@ -345,6 +315,28 @@ export default function Payments() {
   if (showAuditReport) {
     return (
       <div className="pb-0 min-h-full bg-background">
+        <style>{`
+          @media print {
+            body * {
+              visibility: hidden;
+            }
+            .pb-0, .pb-0 * {
+              visibility: visible;
+            }
+            .pb-0 {
+              position: absolute;
+              left: 0;
+              top: 0;
+              width: 100%;
+            }
+            .print\\:hidden {
+              display: none !important;
+            }
+            .print\\:block {
+              display: block !important;
+            }
+          }
+        `}</style>
         <div className="bg-muted/50 border-b print:bg-white print:border-0">
           <div className="p-6 max-w-4xl mx-auto">
             <div className="flex items-center gap-3 mb-4 mt-10 lg:mt-0 print:hidden">
@@ -580,73 +572,16 @@ export default function Payments() {
               </div>
 
               <Tabs defaultValue="manual" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-4">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
                 <TabsTrigger value="manual" data-testid="tab-manual">
                   <Plus className="h-4 w-4 mr-1" />
                   직접 입력
-                </TabsTrigger>
-                <TabsTrigger value="receipt" data-testid="tab-receipt">
-                  <Camera className="h-4 w-4 mr-1" />
-                  영수증
                 </TabsTrigger>
                 <TabsTrigger value="text" data-testid="tab-text">
                   <MessageSquare className="h-4 w-4 mr-1" />
                   결제 문자
                 </TabsTrigger>
               </TabsList>
-
-              <TabsContent value="receipt" className="space-y-4">
-                <div className="border-2 border-dashed rounded-lg p-6 text-center">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={handleReceiptUpload}
-                    data-testid="input-receipt-file"
-                  />
-                  {receiptPreview ? (
-                    <div className="space-y-3">
-                      <img 
-                        src={receiptPreview} 
-                        alt="영수증 미리보기" 
-                        className="max-h-48 mx-auto rounded-lg"
-                      />
-                      {isParsingReceipt && (
-                        <div className="flex items-center justify-center gap-2 text-primary">
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span className="text-sm">AI가 영수증을 분석하고 있어요...</span>
-                        </div>
-                      )}
-                      <Button
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={isParsingReceipt}
-                      >
-                        다른 영수증 선택
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex justify-center">
-                        <div className="p-4 rounded-full bg-primary/10">
-                          <Camera className="h-8 w-8 text-primary" />
-                        </div>
-                      </div>
-                      <div>
-                        <p className="font-medium">영수증 사진을 업로드하세요</p>
-                        <p className="text-sm text-muted-foreground">
-                          AI가 날짜, 금액, 업체명을 자동으로 추출해요
-                        </p>
-                      </div>
-                      <Button onClick={() => fileInputRef.current?.click()} data-testid="button-upload-receipt">
-                        <Upload className="h-4 w-4 mr-2" />
-                        사진 선택
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
 
               <TabsContent value="text" className="space-y-4">
                 <div className="space-y-3">
@@ -767,6 +702,56 @@ export default function Payments() {
                       rows={2}
                       data-testid="input-description"
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-muted-foreground mb-1 block">영수증 (선택)</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      ref={fileInputRef}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            setReceiptPreview(event.target?.result as string);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      data-testid="input-receipt-file"
+                    />
+                    {receiptPreview ? (
+                      <div className="flex items-center gap-3 p-3 border rounded-lg">
+                        <img 
+                          src={receiptPreview} 
+                          alt="영수증 미리보기" 
+                          className="h-16 w-16 object-cover rounded"
+                        />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">영수증 첨부됨</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setReceiptPreview(null)}
+                          data-testid="button-remove-receipt"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={() => fileInputRef.current?.click()}
+                        data-testid="button-upload-receipt"
+                      >
+                        <Camera className="h-4 w-4 mr-2" />
+                        영수증 사진 첨부
+                      </Button>
+                    )}
                   </div>
                 </div>
               </TabsContent>
