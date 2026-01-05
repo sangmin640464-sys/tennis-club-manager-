@@ -372,31 +372,31 @@ export default function Payments() {
           </div>
         </div>
 
-        <div className="p-6 max-w-4xl mx-auto space-y-6 print:p-0">
-          <div className="text-center mb-8 hidden print:block">
-            <h1 className="text-2xl font-bold mb-2">{clubSettings?.[0]?.clubName || "범서 테니스 클럽"}</h1>
-            <h2 className="text-xl font-semibold">{auditYear}년 감사 보고서</h2>
-            <p className="text-base mt-4">범서 테니스 클럽의 회계 감사를 보고합니다.</p>
-            <p className="text-sm text-muted-foreground mt-2">
+        <div className="p-6 max-w-4xl mx-auto space-y-6 print:p-4 print:space-y-3 print:max-w-none">
+          <div className="text-center mb-8 hidden print:block print:mb-3">
+            <h1 className="text-xl font-bold mb-1">{clubSettings?.[0]?.clubName || "범서 테니스 클럽"}</h1>
+            <h2 className="text-lg font-semibold">{auditYear}년 감사 보고서</h2>
+            <p className="text-sm mt-2">범서 테니스 클럽의 회계 감사를 보고합니다.</p>
+            <p className="text-xs text-muted-foreground mt-1">
               작성일: {new Date().toLocaleDateString("ko-KR")}
             </p>
           </div>
 
           <Card className="print:shadow-none print:border">
-            <CardContent className="p-6">
-              <h3 className="font-semibold text-lg mb-4">연간 수입/지출 요약</h3>
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="p-4 bg-primary/10 rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-1">총 수입</p>
-                  <p className="text-xl font-bold text-primary">{formatCurrency(auditReportData.totalIncome)}</p>
+            <CardContent className="p-6 print:p-3">
+              <h3 className="font-semibold text-lg mb-4 print:text-sm print:mb-2">연간 수입/지출 요약</h3>
+              <div className="grid grid-cols-3 gap-4 text-center print:gap-2">
+                <div className="p-4 bg-primary/10 rounded-lg print:p-2">
+                  <p className="text-sm text-muted-foreground mb-1 print:text-xs print:mb-0">총 수입</p>
+                  <p className="text-xl font-bold text-primary print:text-base">{formatCurrency(auditReportData.totalIncome)}</p>
                 </div>
-                <div className="p-4 bg-destructive/10 rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-1">총 지출</p>
-                  <p className="text-xl font-bold text-destructive">{formatCurrency(auditReportData.totalExpense)}</p>
+                <div className="p-4 bg-destructive/10 rounded-lg print:p-2">
+                  <p className="text-sm text-muted-foreground mb-1 print:text-xs print:mb-0">총 지출</p>
+                  <p className="text-xl font-bold text-destructive print:text-base">{formatCurrency(auditReportData.totalExpense)}</p>
                 </div>
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-1">잔액</p>
-                  <p className={`text-xl font-bold ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
+                <div className="p-4 bg-muted rounded-lg print:p-2">
+                  <p className="text-sm text-muted-foreground mb-1 print:text-xs print:mb-0">잔액</p>
+                  <p className={`text-xl font-bold print:text-base ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
                     {formatCurrency(auditReportData.balance)}
                   </p>
                 </div>
@@ -405,16 +405,16 @@ export default function Payments() {
           </Card>
 
           <Card className="print:shadow-none print:border">
-            <CardContent className="p-6">
-              <h3 className="font-semibold text-lg mb-4">월별 수입/지출 내역</h3>
+            <CardContent className="p-6 print:p-3">
+              <h3 className="font-semibold text-lg mb-4 print:text-sm print:mb-2">월별 수입/지출 내역</h3>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm print:text-xs">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-2 px-2">월</th>
-                      <th className="text-right py-2 px-2">수입</th>
-                      <th className="text-right py-2 px-2">지출</th>
-                      <th className="text-right py-2 px-2">잔액</th>
+                      <th className="text-left py-2 px-2 print:py-1 print:px-1">월</th>
+                      <th className="text-right py-2 px-2 print:py-1 print:px-1">수입</th>
+                      <th className="text-right py-2 px-2 print:py-1 print:px-1">지출</th>
+                      <th className="text-right py-2 px-2 print:py-1 print:px-1">잔액</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -422,24 +422,24 @@ export default function Payments() {
                       const monthBalance = data.income - data.expense;
                       return (
                         <tr key={month} className="border-b">
-                          <td className="py-2 px-2">{formatMonthLabel(month)}</td>
-                          <td className="text-right py-2 px-2 text-primary">
+                          <td className="py-2 px-2 print:py-1 print:px-1">{formatMonthLabel(month)}</td>
+                          <td className="text-right py-2 px-2 text-primary print:py-1 print:px-1">
                             {data.income > 0 ? formatCurrency(data.income) : "-"}
                           </td>
-                          <td className="text-right py-2 px-2 text-destructive">
+                          <td className="text-right py-2 px-2 text-destructive print:py-1 print:px-1">
                             {data.expense > 0 ? formatCurrency(data.expense) : "-"}
                           </td>
-                          <td className={`text-right py-2 px-2 font-medium ${monthBalance >= 0 ? "text-primary" : "text-destructive"}`}>
+                          <td className={`text-right py-2 px-2 font-medium print:py-1 print:px-1 ${monthBalance >= 0 ? "text-primary" : "text-destructive"}`}>
                             {data.income > 0 || data.expense > 0 ? formatCurrency(monthBalance) : "-"}
                           </td>
                         </tr>
                       );
                     })}
                     <tr className="font-bold bg-muted/50">
-                      <td className="py-2 px-2">합계</td>
-                      <td className="text-right py-2 px-2 text-primary">{formatCurrency(auditReportData.totalIncome)}</td>
-                      <td className="text-right py-2 px-2 text-destructive">{formatCurrency(auditReportData.totalExpense)}</td>
-                      <td className={`text-right py-2 px-2 ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
+                      <td className="py-2 px-2 print:py-1 print:px-1">합계</td>
+                      <td className="text-right py-2 px-2 text-primary print:py-1 print:px-1">{formatCurrency(auditReportData.totalIncome)}</td>
+                      <td className="text-right py-2 px-2 text-destructive print:py-1 print:px-1">{formatCurrency(auditReportData.totalExpense)}</td>
+                      <td className={`text-right py-2 px-2 print:py-1 print:px-1 ${auditReportData.balance >= 0 ? "text-primary" : "text-destructive"}`}>
                         {formatCurrency(auditReportData.balance)}
                       </td>
                     </tr>
@@ -449,20 +449,20 @@ export default function Payments() {
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2 print:gap-2">
             <Card className="print:shadow-none print:border">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">수입 항목별 내역</h3>
-                <div className="space-y-2">
+              <CardContent className="p-6 print:p-3">
+                <h3 className="font-semibold text-lg mb-4 print:text-sm print:mb-2">수입 항목별 내역</h3>
+                <div className="space-y-2 print:space-y-1">
                   {Object.entries(auditReportData.incomeByCategory).length === 0 ? (
-                    <p className="text-muted-foreground text-sm">수입 내역이 없습니다</p>
+                    <p className="text-muted-foreground text-sm print:text-xs">수입 내역이 없습니다</p>
                   ) : (
                     Object.entries(auditReportData.incomeByCategory)
                       .sort((a, b) => b[1] - a[1])
                       .map(([cat, amt]) => (
-                        <div key={cat} className="flex justify-between items-center py-1">
-                          <span className="text-sm">{cat}</span>
-                          <span className="font-medium text-primary">{formatCurrency(amt)}</span>
+                        <div key={cat} className="flex justify-between items-center py-1 gap-2 print:py-0">
+                          <span className="text-sm print:text-xs">{cat}</span>
+                          <span className="font-medium text-primary print:text-xs">{formatCurrency(amt)}</span>
                         </div>
                       ))
                   )}
@@ -471,18 +471,18 @@ export default function Payments() {
             </Card>
 
             <Card className="print:shadow-none print:border">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">지출 항목별 내역</h3>
-                <div className="space-y-2">
+              <CardContent className="p-6 print:p-3">
+                <h3 className="font-semibold text-lg mb-4 print:text-sm print:mb-2">지출 항목별 내역</h3>
+                <div className="space-y-2 print:space-y-1">
                   {Object.entries(auditReportData.expenseByCategory).length === 0 ? (
-                    <p className="text-muted-foreground text-sm">지출 내역이 없습니다</p>
+                    <p className="text-muted-foreground text-sm print:text-xs">지출 내역이 없습니다</p>
                   ) : (
                     Object.entries(auditReportData.expenseByCategory)
                       .sort((a, b) => b[1] - a[1])
                       .map(([cat, amt]) => (
-                        <div key={cat} className="flex justify-between items-center py-1">
-                          <span className="text-sm">{cat}</span>
-                          <span className="font-medium text-destructive">{formatCurrency(amt)}</span>
+                        <div key={cat} className="flex justify-between items-center py-1 gap-2 print:py-0">
+                          <span className="text-sm print:text-xs">{cat}</span>
+                          <span className="font-medium text-destructive print:text-xs">{formatCurrency(amt)}</span>
                         </div>
                       ))
                   )}
@@ -491,18 +491,18 @@ export default function Payments() {
             </Card>
           </div>
 
-          <div className="mt-12 pt-8 border-t hidden print:block">
-            <div className="grid grid-cols-2 gap-8">
+          <div className="mt-12 pt-8 border-t hidden print:block print:mt-4 print:pt-4">
+            <div className="grid grid-cols-2 gap-8 print:gap-4">
               <div className="text-center">
-                <p className="text-sm mb-8">감사</p>
-                <div className="border-t border-foreground pt-2">
-                  <p className="text-sm">서명</p>
+                <p className="text-sm mb-8 print:text-xs print:mb-4">감사</p>
+                <div className="border-t border-foreground pt-2 print:pt-1">
+                  <p className="text-sm print:text-xs">서명</p>
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-sm mb-8">회장</p>
-                <div className="border-t border-foreground pt-2">
-                  <p className="text-sm">서명</p>
+                <p className="text-sm mb-8 print:text-xs print:mb-4">회장</p>
+                <div className="border-t border-foreground pt-2 print:pt-1">
+                  <p className="text-sm print:text-xs">서명</p>
                 </div>
               </div>
             </div>
