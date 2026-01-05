@@ -28,6 +28,7 @@ export const members = pgTable("members", {
   paymentMethod: text("payment_method").notNull().default("자동이체"), // 1년완납, 자동이체, 미정, 지원
   unpaidAmount: integer("unpaid_amount").notNull().default(0),
   status: text("status").notNull().default("납입중"), // 납입중, 1년 완납(33만원), 1년 완납(55만원), 1년 완납(부부), 1년 완납(지원)
+  meetingGroup: text("meeting_group"), // A, B, C, D, E - permanent group assignment for monthly meetings
 });
 
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });
@@ -150,13 +151,12 @@ export const insertMonthlyMeetingSchema = createInsertSchema(monthlyMeetings).om
 export type InsertMonthlyMeeting = z.infer<typeof insertMonthlyMeetingSchema>;
 export type MonthlyMeeting = typeof monthlyMeetings.$inferSelect;
 
-// Monthly meeting entries (member assignments to groups)
+// Monthly meeting entries (attendance records for each meeting)
 export const meetingEntries = pgTable("meeting_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   meetingId: varchar("meeting_id").notNull(),
   memberId: varchar("member_id").notNull(),
-  groupName: text("group_name").notNull().default("A"), // A, B, C, D, E
-  attended: integer("attended").notNull().default(0), // 0 = false, 1 = true
+  attended: integer("attended").notNull().default(1), // 0 = false, 1 = true (default participating)
   notes: text("notes"),
 });
 

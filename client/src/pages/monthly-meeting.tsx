@@ -21,7 +21,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, MessageSquare, Users, Plus, Save } from "lucide-react";
+import { ArrowLeft, MessageSquare, Users, Plus, Save, MoveRight } from "lucide-react";
 import { Link } from "wouter";
 import type { MonthlyMeeting, MeetingEntry, Member } from "@shared/schema";
 import { MEETING_GROUPS } from "@shared/schema";
@@ -34,8 +34,10 @@ export default function MonthlyMeetingPage() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [activeTab, setActiveTab] = useState("groups");
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
-  const [selectedEntry, setSelectedEntry] = useState<MeetingEntry | null>(null);
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [noteText, setNoteText] = useState("");
+  const [selectedEntry, setSelectedEntry] = useState<MeetingEntry | null>(null);
   const [localEntries, setLocalEntries] = useState<MeetingEntry[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
   const { toast } = useToast();
@@ -43,7 +45,7 @@ export default function MonthlyMeetingPage() {
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, "0"));
 
-  const { data: members = [], isLoading: membersLoading } = useQuery<Member[]>({
+  const { data: members = [], isLoading: membersLoading, refetch: refetchMembers } = useQuery<Member[]>({
     queryKey: ["/api/members"],
   });
 
@@ -89,17 +91,16 @@ export default function MonthlyMeetingPage() {
   });
 
   const createEntryMutation = useMutation({
-    mutationFn: async (data: { memberId: string; groupName: string; meetingId: string }) => {
+    mutationFn: async (data: { memberId: string; meetingId: string }) => {
       return apiRequest("POST", `/api/monthly-meetings/${data.meetingId}/entries`, {
         memberId: data.memberId,
-        groupName: data.groupName,
       });
     },
     onSuccess: () => {
       refetchEntries();
     },
     onError: () => {
-      toast({ title: "회원 추가에 실패했습니다", variant: "destructive" });
+      toast({ title: "참가자 추가에 실패했습니다", variant: "destructive" });
     },
   });
 
@@ -108,7 +109,6 @@ export default function MonthlyMeetingPage() {
       return apiRequest("PATCH", `/api/meeting-entries/${entry.id}`, {
         meetingId: entry.meetingId,
         memberId: entry.memberId,
-        groupName: entry.groupName,
         attended: entry.attended,
         notes: entry.notes,
       });
@@ -121,13 +121,47 @@ export default function MonthlyMeetingPage() {
     },
   });
 
-  const handleAttendanceChange = (entryId: string, checked: boolean) => {
-    setLocalEntries((prev) =>
-      prev.map((e) =>
-        e.id === entryId ? { ...e, attended: checked ? 1 : 0 } : e
-      )
-    );
-    setHasChanges(true);
+  const deleteEntryMutation = useMutation({
+    mutationFn: async (entryId: string) => {
+      return apiRequest("DELETE", `/api/meeting-entries/${entryId}`);
+    },
+    onSuccess: () => {
+      refetchEntries();
+    },
+    onError: () => {
+      toast({ title: "삭제에 실패했습니다", variant: "destructive" });
+    },
+  });
+
+  const updateMemberGroupMutation = useMutation({
+    mutationFn: async ({ memberId, group }: { memberId: string; group: string | null }) => {
+      const member = members.find(m => m.id === memberId);
+      if (!member) throw new Error("Member not found");
+      return apiRequest("PATCH", `/api/members/${memberId}`, {
+        ...member,
+        meetingGroup: group,
+      });
+    },
+    onSuccess: () => {
+      refetchMembers();
+      setMoveDialogOpen(false);
+      toast({ title: "조가 변경되었습니다" });
+    },
+    onError: () => {
+      toast({ title: "조 변경에 실패했습니다", variant: "destructive" });
+    },
+  });
+
+  const handleParticipationToggle = async (memberId: string, isParticipating: boolean) => {
+    if (!meeting?.id) return;
+
+    const existingEntry = localEntries.find(e => e.memberId === memberId);
+    
+    if (isParticipating && !existingEntry) {
+      await createEntryMutation.mutateAsync({ memberId, meetingId: meeting.id });
+    } else if (!isParticipating && existingEntry) {
+      await deleteEntryMutation.mutateAsync(existingEntry.id);
+    }
   };
 
   const handleNotesClick = (entry: MeetingEntry) => {
@@ -136,53 +170,43 @@ export default function MonthlyMeetingPage() {
     setNotesDialogOpen(true);
   };
 
-  const handleSaveNotes = () => {
+  const handleSaveNotes = async () => {
     if (selectedEntry) {
-      setLocalEntries((prev) =>
-        prev.map((e) =>
-          e.id === selectedEntry.id ? { ...e, notes: noteText || null } : e
-        )
-      );
-      setHasChanges(true);
+      const updatedEntry = { ...selectedEntry, notes: noteText || null };
+      await updateEntryMutation.mutateAsync(updatedEntry);
       setNotesDialogOpen(false);
     }
   };
 
-  const handleSaveAll = async () => {
-    for (const entry of localEntries) {
-      const original = entries.find((e) => e.id === entry.id);
-      if (
-        original &&
-        (original.attended !== entry.attended ||
-          original.groupName !== entry.groupName ||
-          original.notes !== entry.notes)
-      ) {
-        await updateEntryMutation.mutateAsync(entry);
-      }
-    }
-    setHasChanges(false);
-    toast({ title: "변경사항이 저장되었습니다" });
+  const handleMoveClick = (member: Member) => {
+    setSelectedMember(member);
+    setMoveDialogOpen(true);
   };
 
-  const handleAddMemberToGroup = async (memberId: string, groupName: string) => {
-    if (!meeting?.id) {
-      toast({ title: "월례회가 선택되지 않았습니다", variant: "destructive" });
-      return;
+  const handleMoveToGroup = (group: string | null) => {
+    if (selectedMember) {
+      updateMemberGroupMutation.mutate({ memberId: selectedMember.id, group });
     }
-    await createEntryMutation.mutateAsync({ memberId, groupName, meetingId: meeting.id });
+  };
+
+  const getMembersByGroup = (group: string) => {
+    return members.filter((m) => m.meetingGroup === group);
+  };
+
+  const getUnassignedMembers = () => {
+    return members.filter((m) => !m.meetingGroup);
+  };
+
+  const isParticipating = (memberId: string) => {
+    return localEntries.some(e => e.memberId === memberId);
+  };
+
+  const getEntryForMember = (memberId: string) => {
+    return localEntries.find(e => e.memberId === memberId);
   };
 
   const getMemberName = (memberId: string) => {
     return members.find((m) => m.id === memberId)?.name || "Unknown";
-  };
-
-  const getEntriesByGroup = (groupName: string) => {
-    return localEntries.filter((e) => e.groupName === groupName);
-  };
-
-  const getUnassignedMembers = () => {
-    const assignedIds = new Set(localEntries.map((e) => e.memberId));
-    return members.filter((m) => !assignedIds.has(m.id));
   };
 
   const isLoading = membersLoading || meetingLoading || entriesLoading;
@@ -235,18 +259,6 @@ export default function MonthlyMeetingPage() {
             월례회 생성
           </Button>
         )}
-
-        {hasChanges && (
-          <Button
-            onClick={handleSaveAll}
-            disabled={updateEntryMutation.isPending}
-            className="ml-auto"
-            data-testid="button-save-all"
-          >
-            <Save className="h-4 w-4 mr-1" />
-            저장
-          </Button>
-        )}
       </div>
 
       {isLoading ? (
@@ -271,7 +283,7 @@ export default function MonthlyMeetingPage() {
           <TabsList className="grid w-full grid-cols-2 max-w-md">
             <TabsTrigger value="groups" data-testid="tab-groups">
               <Users className="h-4 w-4 mr-1" />
-              조 편성
+              조별 참가자
             </TabsTrigger>
             <TabsTrigger value="status" data-testid="tab-status">
               대진표/진행 현황
@@ -279,58 +291,61 @@ export default function MonthlyMeetingPage() {
           </TabsList>
 
           <TabsContent value="groups" className="mt-6">
+            <p className="text-sm text-muted-foreground mb-4">
+              체크된 회원만 이번 달 시합에 참가합니다. 조 이동은 회원 옆 화살표 버튼을 클릭하세요.
+            </p>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {MEETING_GROUPS.map((group) => (
                 <Card key={group} className="min-h-[300px]">
                   <CardHeader className="py-3 px-3">
                     <CardTitle className="text-center text-lg font-bold">
-                      {group}조
+                      {group}조 ({getMembersByGroup(group).length}명)
                     </CardTitle>
-                    <Select
-                      onValueChange={(memberId) => handleAddMemberToGroup(memberId, group)}
-                    >
-                      <SelectTrigger className="w-full text-xs" data-testid={`select-add-member-${group}`}>
-                        <SelectValue placeholder="회원 추가" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getUnassignedMembers().map((member) => (
-                          <SelectItem key={member.id} value={member.id}>
-                            {member.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </CardHeader>
                   <CardContent className="px-2 py-1">
                     <div className="space-y-1">
-                      {getEntriesByGroup(group).map((entry) => (
-                        <div
-                          key={entry.id}
-                          className="flex items-center gap-1 py-1 px-1 rounded hover-elevate"
-                          data-testid={`entry-row-${entry.id}`}
-                        >
-                          <Checkbox
-                            checked={entry.attended === 1}
-                            onCheckedChange={(checked) =>
-                              handleAttendanceChange(entry.id, !!checked)
-                            }
-                            data-testid={`checkbox-attendance-${entry.id}`}
-                          />
-                          <span className="flex-1 text-sm truncate">
-                            {getMemberName(entry.memberId)}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={`h-6 w-6 ${entry.notes ? "text-primary" : "text-muted-foreground"}`}
-                            onClick={() => handleNotesClick(entry)}
-                            data-testid={`button-notes-${entry.id}`}
+                      {getMembersByGroup(group).map((member) => {
+                        const entry = getEntryForMember(member.id);
+                        return (
+                          <div
+                            key={member.id}
+                            className="flex items-center gap-1 py-1 px-1 rounded hover-elevate"
+                            data-testid={`member-row-${member.id}`}
                           >
-                            <MessageSquare className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      ))}
-                      {getEntriesByGroup(group).length === 0 && (
+                            <Checkbox
+                              checked={isParticipating(member.id)}
+                              onCheckedChange={(checked) =>
+                                handleParticipationToggle(member.id, !!checked)
+                              }
+                              data-testid={`checkbox-participate-${member.id}`}
+                            />
+                            <span className="flex-1 text-sm truncate">
+                              {member.name}
+                            </span>
+                            {entry && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className={`h-6 w-6 ${entry.notes ? "text-primary" : "text-muted-foreground"}`}
+                                onClick={() => handleNotesClick(entry)}
+                                data-testid={`button-notes-${member.id}`}
+                              >
+                                <MessageSquare className="h-3 w-3" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-muted-foreground"
+                              onClick={() => handleMoveClick(member)}
+                              data-testid={`button-move-${member.id}`}
+                            >
+                              <MoveRight className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        );
+                      })}
+                      {getMembersByGroup(group).length === 0 && (
                         <div className="text-center text-muted-foreground text-xs py-4">
                           회원 없음
                         </div>
@@ -343,7 +358,7 @@ export default function MonthlyMeetingPage() {
 
             <Card className="mt-6">
               <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium">미배정 회원</CardTitle>
+                <CardTitle className="text-sm font-medium">미배정 회원 ({getUnassignedMembers().length}명)</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
@@ -355,10 +370,12 @@ export default function MonthlyMeetingPage() {
                     getUnassignedMembers().map((member) => (
                       <div
                         key={member.id}
-                        className="px-2 py-1 bg-muted rounded text-sm"
+                        className="flex items-center gap-1 px-2 py-1 bg-muted rounded text-sm hover-elevate cursor-pointer"
+                        onClick={() => handleMoveClick(member)}
                         data-testid={`unassigned-member-${member.id}`}
                       >
                         {member.name}
+                        <MoveRight className="h-3 w-3 text-muted-foreground" />
                       </div>
                     ))
                   )}
@@ -401,6 +418,41 @@ export default function MonthlyMeetingPage() {
             </Button>
             <Button onClick={handleSaveNotes} data-testid="button-save-notes">
               저장
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={moveDialogOpen} onOpenChange={setMoveDialogOpen}>
+        <DialogContent className="sm:max-w-[300px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedMember?.name} 조 이동
+            </DialogTitle>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground mb-4">
+            현재 조: {selectedMember?.meetingGroup || "미배정"}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {MEETING_GROUPS.map((group) => (
+              <Button
+                key={group}
+                variant={selectedMember?.meetingGroup === group ? "default" : "outline"}
+                onClick={() => handleMoveToGroup(group)}
+                disabled={updateMemberGroupMutation.isPending}
+                data-testid={`button-move-to-${group}`}
+              >
+                {group}조
+              </Button>
+            ))}
+            <Button
+              variant={!selectedMember?.meetingGroup ? "default" : "outline"}
+              onClick={() => handleMoveToGroup(null)}
+              disabled={updateMemberGroupMutation.isPending}
+              className="col-span-3"
+              data-testid="button-move-to-none"
+            >
+              미배정으로 이동
             </Button>
           </div>
         </DialogContent>
