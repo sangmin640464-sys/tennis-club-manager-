@@ -21,7 +21,7 @@ export function BottomNav() {
   const [location] = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-t z-50 lg:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-t z-50 lg:hidden print:hidden">
       <div className="flex items-center justify-around h-20 max-w-xl mx-auto px-2 safe-area-pb">
         {navItems.map((item) => {
           const isActive = location === item.href;
@@ -52,7 +52,7 @@ export function DesktopNav() {
   const [location] = useLocation();
 
   return (
-    <nav className="hidden lg:flex fixed top-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-b z-50 h-16">
+    <nav className="hidden lg:flex fixed top-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-b z-50 h-16 print:!hidden">
       <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-8">
         <Link href="/">
           <span className="font-semibold text-xl tracking-tight">범서 테니스 클럽</span>
