@@ -11,7 +11,7 @@ import {
 const navItems = [
   { icon: Home, label: "홈", href: "/" },
   { icon: Users, label: "명부", href: "/members" },
-  { icon: CreditCard, label: "회비관리", href: "/payments" },
+  { icon: CreditCard, label: "회비", href: "/payments" },
   { icon: Calendar, label: "일정", href: "/courts" },
   { icon: ListOrdered, label: "단체전", href: "/team-match" },
   { icon: Trophy, label: "월례회", href: "/monthly-meeting" },
@@ -22,21 +22,21 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-xl border-t z-50 lg:hidden print:hidden">
-      <div className="flex items-center justify-around h-20 max-w-xl mx-auto px-2 safe-area-pb">
+      <div className="flex items-center justify-around h-16 max-w-xl mx-auto px-1 safe-area-pb">
         {navItems.map((item) => {
           const isActive = location === item.href;
           return (
             <Link key={item.href} href={item.href}>
               <button
-                className={`flex flex-col items-center justify-center gap-1.5 px-4 py-3 min-w-[56px] rounded-xl transition-colors ${
+                className={`flex flex-col items-center justify-center gap-1 px-2 py-2 min-w-[48px] rounded-lg transition-colors ${
                   isActive
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
                 data-testid={`nav-${item.label}`}
               >
-                <item.icon className={`h-6 w-6 ${isActive ? "stroke-[2.5px]" : ""}`} />
-                <span className={`text-[10px] font-medium ${isActive ? "font-semibold" : ""}`}>
+                <item.icon className={`h-5 w-5 ${isActive ? "stroke-[2.5px]" : ""}`} />
+                <span className={`text-[9px] font-medium ${isActive ? "font-semibold" : ""}`}>
                   {item.label}
                 </span>
               </button>

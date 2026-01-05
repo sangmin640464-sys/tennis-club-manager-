@@ -468,8 +468,8 @@ export default function Members() {
   };
 
   const getRoleBadgeVariant = (role: string) => {
-    if (role === "회장") return "default";
-    if (role.includes("총무")) return "secondary";
+    const executives = ["회장", "부회장", "총무", "경기이사", "홍보이사", "관리이사"];
+    if (executives.some(exec => role.includes(exec))) return "default";
     return "outline";
   };
 

@@ -516,7 +516,7 @@ export default function Payments() {
     <div className="pb-20 min-h-full bg-background">
       <div className="bg-muted/50 border-b">
         <div className="p-6 max-w-4xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-3 mb-4 mt-10 lg:mt-0">
             <Link href="/">
               <Button variant="ghost" size="icon" data-testid="button-back">
                 <ArrowLeft className="h-5 w-5" />
