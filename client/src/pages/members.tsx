@@ -51,6 +51,7 @@ import {
   Pencil,
   Trash2,
   MessageSquare,
+  Star,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useAdmin } from "@/contexts/admin-context";
@@ -374,7 +375,7 @@ function MemberFormDialog({
   );
 }
 
-type SortMode = "name" | "age" | "default";
+type SortMode = "name" | "age" | "points" | "default";
 
 export default function Members() {
   const { isAdmin } = useAdmin();
@@ -432,6 +433,8 @@ export default function Members() {
       sorted.sort((a, b) => a.name.localeCompare(b.name, "ko"));
     } else if (sortMode === "age") {
       sorted.sort((a, b) => parseInt(a.birthYear) - parseInt(b.birthYear));
+    } else if (sortMode === "points") {
+      sorted.sort((a, b) => b.points - a.points);
     } else if (sortMode === "default") {
       sorted.sort((a, b) => {
         const orderA = ROLE_ORDER[a.role] ?? 99;
@@ -651,35 +654,41 @@ export default function Members() {
 
         <Card>
           <CardContent className="p-0">
-            <div className="flex items-center justify-center sm:justify-end gap-2 p-3 sm:p-5 border-b">
+            <div className="flex items-center justify-center sm:justify-end gap-1 sm:gap-2 p-2 sm:p-5 border-b overflow-x-auto">
               <Button
                 variant={sortMode === "name" ? "default" : "outline"}
                 size="sm"
-                className="text-xs sm:text-sm flex-1 sm:flex-none"
+                className="text-[10px] sm:text-sm px-2 sm:px-3 flex-shrink-0"
                 onClick={() => setSortMode("name")}
                 data-testid="button-sort-name"
               >
-                <ArrowUpDown className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 가나다순
               </Button>
               <Button
                 variant={sortMode === "age" ? "default" : "outline"}
                 size="sm"
-                className="text-xs sm:text-sm flex-1 sm:flex-none"
+                className="text-[10px] sm:text-sm px-2 sm:px-3 flex-shrink-0"
                 onClick={() => setSortMode("age")}
                 data-testid="button-sort-age"
               >
-                <Users className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 나이순
+              </Button>
+              <Button
+                variant={sortMode === "points" ? "default" : "outline"}
+                size="sm"
+                className="text-[10px] sm:text-sm px-2 sm:px-3 flex-shrink-0"
+                onClick={() => setSortMode("points")}
+                data-testid="button-sort-points"
+              >
+                포인트순
               </Button>
               <Button
                 variant={sortMode === "default" ? "default" : "outline"}
                 size="sm"
-                className="text-xs sm:text-sm flex-1 sm:flex-none"
+                className="text-[10px] sm:text-sm px-2 sm:px-3 flex-shrink-0"
                 onClick={() => setSortMode("default")}
                 data-testid="button-sort-default"
               >
-                <Home className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 집행부
               </Button>
             </div>
@@ -728,7 +737,8 @@ export default function Members() {
                       <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px] px-1.5 py-0">
                         {member.role}
                       </Badge>
-                      <span className="text-xs text-muted-foreground flex-1 truncate">{member.phone}</span>
+                      <span className="text-xs text-muted-foreground truncate">{member.phone}</span>
+                      <span className="text-xs font-medium text-primary w-8 text-right">{member.points}p</span>
                       <Badge 
                         variant={member.status.includes("완납") ? "secondary" : "outline"}
                         className="text-[10px] px-1.5 py-0"
