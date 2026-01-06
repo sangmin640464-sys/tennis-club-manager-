@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,7 @@ import {
   Pencil,
   Trash2,
   MessageSquare,
+  Upload,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useAdmin } from "@/contexts/admin-context";
@@ -381,6 +382,7 @@ export default function Members() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | undefined>();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
     queryKey: ["/api/members"],
@@ -412,6 +414,39 @@ export default function Members() {
       toast({ title: "삭제에 실패했습니다", variant: "destructive" });
     },
   });
+
+  const importCsv = useMutation({
+    mutationFn: async (csvData: string) => {
+      return apiRequest("POST", "/api/members/import-csv", { csvData });
+    },
+    onSuccess: (data: { created: number; updated: number; errors?: string[] }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      toast({
+        title: "CSV 가져오기 완료",
+        description: `신규 ${data.created}명, 업데이트 ${data.updated}명${data.errors ? `, 오류 ${data.errors.length}건` : ""}`,
+      });
+    },
+    onError: () => {
+      toast({ title: "CSV 가져오기 실패", variant: "destructive" });
+    },
+  });
+
+  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const csvData = event.target?.result as string;
+      if (csvData) {
+        importCsv.mutate(csvData);
+      }
+    };
+    reader.readAsText(file);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const handleEditMember = (member: Member) => {
     setEditingMember(member);
@@ -638,11 +673,33 @@ export default function Members() {
               <span className="sm:hidden">출력</span>
             </Button>
             {isAdmin && (
-              <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-                <Plus className="h-4 w-4 mr-1 sm:mr-2" />
-                <span className="hidden sm:inline">회원 추가</span>
-                <span className="sm:hidden">추가</span>
-              </Button>
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv"
+                  className="hidden"
+                  onChange={handleCsvUpload}
+                  data-testid="input-csv-file"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs sm:text-sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={importCsv.isPending}
+                  data-testid="button-import-csv"
+                >
+                  <Upload className="h-4 w-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">{importCsv.isPending ? "가져오는 중..." : "CSV 가져오기"}</span>
+                  <span className="sm:hidden">{importCsv.isPending ? "..." : "CSV"}</span>
+                </Button>
+                <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+                  <Plus className="h-4 w-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">회원 추가</span>
+                  <span className="sm:hidden">추가</span>
+                </Button>
+              </>
             )}
           </div>
         </div>
