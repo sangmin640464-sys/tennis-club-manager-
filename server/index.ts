@@ -13,24 +13,9 @@ declare module "http" {
   }
 }
 
-// Health check endpoints - MUST be first, before any other middleware
-// This ensures deployment health checks pass quickly
-// Deployment checks '/' endpoint, so we need both
-let appReady = false;
-
+// Health check endpoint - MUST be first, before any other middleware
 app.get("/health", (_req, res) => {
   res.status(200).send("OK");
-});
-
-// Temporary root handler for health check - will be overridden by serveStatic in production
-app.get("/", (req, res, next) => {
-  if (!appReady) {
-    // During initialization, return simple 200 for health check
-    res.status(200).send("Starting...");
-  } else {
-    // After initialization, pass to next handler (serveStatic or vite)
-    next();
-  }
 });
 
 app.use(
@@ -81,53 +66,44 @@ app.use((req, res, next) => {
   next();
 });
 
-// Start server immediately for health checks, then initialize database in background
-const port = parseInt(process.env.PORT || "5000", 10);
+// Initialize and start the server
+(async () => {
+  // Register API routes FIRST (synchronously before listening)
+  await registerRoutes(httpServer, app);
 
-// Start listening FIRST - this ensures health checks pass
-httpServer.listen(
-  {
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  },
-  () => {
-    log(`serving on port ${port}`);
-    
-    // Initialize everything else AFTER server is listening
-    initializeApp();
-  },
-);
+  // Error handler
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status = err.status || err.statusCode || 500;
+    const message = err.message || "Internal Server Error";
 
-async function initializeApp() {
-  try {
-    // Ensure database tables exist (non-blocking for server startup)
-    await ensureTablesExist();
-    
-    await registerRoutes(httpServer, app);
+    res.status(status).json({ message });
+    throw err;
+  });
 
-    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-      const status = err.status || err.statusCode || 500;
-      const message = err.message || "Internal Server Error";
-
-      res.status(status).json({ message });
-      throw err;
-    });
-
-    // importantly only setup vite in development and after
-    // setting up all the other routes so the catch-all route
-    // doesn't interfere with the other routes
-    if (process.env.NODE_ENV === "production") {
-      serveStatic(app);
-    } else {
-      const { setupVite } = await import("./vite");
-      await setupVite(httpServer, app);
-    }
-    
-    // Mark app as ready - root handler will now pass requests to static/vite
-    appReady = true;
-    log("Application fully initialized");
-  } catch (error) {
-    console.error("Failed to initialize application:", error);
+  // Setup static serving or vite
+  if (process.env.NODE_ENV === "production") {
+    serveStatic(app);
+  } else {
+    const { setupVite } = await import("./vite");
+    await setupVite(httpServer, app);
   }
-}
+
+  const port = parseInt(process.env.PORT || "5000", 10);
+  
+  // Start listening
+  httpServer.listen(
+    {
+      port,
+      host: "0.0.0.0",
+      reusePort: true,
+    },
+    () => {
+      log(`serving on port ${port}`);
+      
+      // Initialize database in background AFTER server is listening
+      ensureTablesExist()
+        .then(() => log("Database tables verified"))
+        .catch((err) => console.error("Database initialization error:", err));
+    },
+  );
+})();
