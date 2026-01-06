@@ -79,6 +79,11 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 ### January 2026
+- **Backup/Restore Feature**: Added admin-only data backup and restore functionality
+  - Export all club data (members, payments, courts, bookings, tournaments, monthly meetings) as JSON file
+  - Import backup file with validation and confirmation dialog
+  - API endpoints: GET /api/admin/backup, POST /api/admin/restore
+  - UI in settings page with backup download button and file upload for restore
 - **Dialog Closing Fix**: Resolved issue where form dialogs (member, booking, payment, court) were not closing after successful submission
   - Fixed by calling `onOpenChange(false)` BEFORE cache invalidation and toast in mutation `onSuccess` handlers
   - Added `useEffect` hooks to reset forms when dialogs open, using `getDefaultValues()` helper functions
@@ -90,5 +95,6 @@ Preferred communication style: Simple, everyday language.
 - Court booking with weekly calendar view and time slot grid
 - Payment tracking with filtering and statistics
 - Settings page for club information and court management
+- **Data backup/restore in admin settings**
 - Dark mode toggle functional
 - Sample data initialized on server start for testing
