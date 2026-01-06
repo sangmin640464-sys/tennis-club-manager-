@@ -584,6 +584,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: result.error.errors });
       }
       const entry = await storage.createTournamentEntry(result.data);
+      await storage.addMemberPoints(result.data.memberId, 3);
       res.status(201).json(entry);
     } catch (error) {
       res.status(500).json({ error: "Failed to create entry" });
@@ -686,6 +687,9 @@ export async function registerRoutes(
         return res.status(400).json({ error: result.error.errors });
       }
       const entry = await storage.createMeetingEntry(result.data);
+      if (result.data.attended === 1) {
+        await storage.addMemberPoints(result.data.memberId, 2);
+      }
       res.status(201).json(entry);
     } catch (error) {
       res.status(500).json({ error: "Failed to create entry" });
@@ -717,6 +721,15 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete entry" });
+    }
+  });
+
+  app.post("/api/members/reset-points", async (req, res) => {
+    try {
+      await storage.resetAllPoints();
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reset points" });
     }
   });
 

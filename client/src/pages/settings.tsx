@@ -13,7 +13,20 @@ import {
   LogOut,
   Download,
   Upload,
+  RotateCcw,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAdmin } from "@/contexts/admin-context";
@@ -264,6 +277,42 @@ export default function Settings() {
                 }}
               />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <RotateCcw className="h-4 w-4" />
+              포인트 관리
+            </h3>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" data-testid="button-reset-points">
+                  <RotateCcw className="h-4 w-4 mr-2" />
+                  연도별 포인트 초기화
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>정말 초기화하시겠습니까?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    모든 회원의 포인트가 0으로 초기화됩니다. 이 작업은 되돌릴 수 없습니다.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>취소</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={async () => {
+                      await apiRequest("POST", "/api/members/reset-points");
+                      toast({ title: "모든 회원의 포인트가 초기화되었습니다" });
+                    }}
+                  >
+                    초기화
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </CardContent>
         </Card>
 

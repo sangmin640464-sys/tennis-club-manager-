@@ -314,4 +314,15 @@ export class PostgresStorage implements IStorage {
     await db.delete(meetingEntries).where(eq(meetingEntries.meetingId, meetingId));
     return true;
   }
+
+  async addMemberPoints(memberId: string, points: number): Promise<void> {
+    const member = await this.getMember(memberId);
+    if (member) {
+      await db.update(members).set({ points: (member.points || 0) + points }).where(eq(members.id, memberId));
+    }
+  }
+
+  async resetAllPoints(): Promise<void> {
+    await db.update(members).set({ points: 0 });
+  }
 }

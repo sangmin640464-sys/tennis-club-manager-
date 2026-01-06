@@ -88,6 +88,9 @@ export interface IStorage {
   updateMeetingEntry(id: string, entry: InsertMeetingEntry): Promise<MeetingEntry | undefined>;
   deleteMeetingEntry(id: string): Promise<boolean>;
   deleteMeetingEntriesByMeeting(meetingId: string): Promise<boolean>;
+
+  addMemberPoints(memberId: string, points: number): Promise<void>;
+  resetAllPoints(): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -708,6 +711,17 @@ export class MemStorage implements IStorage {
     const entries = await this.getMeetingEntries(meetingId);
     entries.forEach((e) => this.meetingEntries.delete(e.id));
     return true;
+  }
+
+  async addMemberPoints(memberId: string, points: number): Promise<void> {
+    const member = this.members.get(memberId);
+    if (member) {
+      member.points = (member.points || 0) + points;
+    }
+  }
+
+  async resetAllPoints(): Promise<void> {
+    this.members.forEach((m) => { m.points = 0; });
   }
 }
 
