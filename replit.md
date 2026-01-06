@@ -28,7 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **ORM**: Drizzle ORM with PostgreSQL dialect
 - **Schema Definition**: Shared schema in `shared/schema.ts` using Drizzle table definitions
 - **Validation**: Zod schemas generated from Drizzle schemas via `drizzle-zod`
-- **Current Storage**: In-memory storage implementation (`MemStorage` class) with interface ready for database migration
+- **Current Storage**: PostgreSQL database via `DatabaseStorage` class - data persists across server restarts and deployments
 
 ### Project Structure
 ```
@@ -97,4 +97,5 @@ Preferred communication style: Simple, everyday language.
 - Settings page for club information and court management
 - **Data backup/restore in admin settings**
 - Dark mode toggle functional
-- Sample data initialized on server start for testing
+- **PostgreSQL database for permanent data storage** - data persists across restarts/deployments
+- PWA installable with custom tennis ball icon

@@ -404,43 +404,45 @@ export class DatabaseStorage implements IStorage {
   }
 
   async importBackup(data: BackupData): Promise<void> {
-    await db.delete(meetingEntries);
-    await db.delete(monthlyMeetings);
-    await db.delete(tournamentEntries);
-    await db.delete(tournaments);
-    await db.delete(bookings);
-    await db.delete(payments);
-    await db.delete(courts);
-    await db.delete(members);
-    await db.delete(clubSettings);
+    await db.transaction(async (tx) => {
+      await tx.delete(meetingEntries);
+      await tx.delete(monthlyMeetings);
+      await tx.delete(tournamentEntries);
+      await tx.delete(tournaments);
+      await tx.delete(bookings);
+      await tx.delete(payments);
+      await tx.delete(courts);
+      await tx.delete(members);
+      await tx.delete(clubSettings);
 
-    if (data.members.length > 0) {
-      await db.insert(members).values(data.members);
-    }
-    if (data.payments.length > 0) {
-      await db.insert(payments).values(data.payments);
-    }
-    if (data.courts.length > 0) {
-      await db.insert(courts).values(data.courts);
-    }
-    if (data.bookings.length > 0) {
-      await db.insert(bookings).values(data.bookings);
-    }
-    if (data.clubSettings) {
-      await db.insert(clubSettings).values(data.clubSettings);
-    }
-    if (data.tournaments.length > 0) {
-      await db.insert(tournaments).values(data.tournaments);
-    }
-    if (data.tournamentEntries.length > 0) {
-      await db.insert(tournamentEntries).values(data.tournamentEntries);
-    }
-    if (data.monthlyMeetings.length > 0) {
-      await db.insert(monthlyMeetings).values(data.monthlyMeetings);
-    }
-    if (data.meetingEntries.length > 0) {
-      await db.insert(meetingEntries).values(data.meetingEntries);
-    }
+      if (data.members.length > 0) {
+        await tx.insert(members).values(data.members);
+      }
+      if (data.payments.length > 0) {
+        await tx.insert(payments).values(data.payments);
+      }
+      if (data.courts.length > 0) {
+        await tx.insert(courts).values(data.courts);
+      }
+      if (data.bookings.length > 0) {
+        await tx.insert(bookings).values(data.bookings);
+      }
+      if (data.clubSettings) {
+        await tx.insert(clubSettings).values(data.clubSettings);
+      }
+      if (data.tournaments.length > 0) {
+        await tx.insert(tournaments).values(data.tournaments);
+      }
+      if (data.tournamentEntries.length > 0) {
+        await tx.insert(tournamentEntries).values(data.tournamentEntries);
+      }
+      if (data.monthlyMeetings.length > 0) {
+        await tx.insert(monthlyMeetings).values(data.monthlyMeetings);
+      }
+      if (data.meetingEntries.length > 0) {
+        await tx.insert(meetingEntries).values(data.meetingEntries);
+      }
+    });
   }
 }
 
