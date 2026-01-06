@@ -22,16 +22,21 @@ export async function seedIfEmpty() {
     
     const backupData = JSON.parse(fs.readFileSync(backupPath, "utf-8"));
     
-    let memberCount = 0;
-    let paymentCount = 0;
-    let courtCount = 0;
+    const counts = {
+      members: 0,
+      payments: 0,
+      courts: 0,
+      bookings: 0,
+      tournaments: 0,
+      monthlyMeetings: 0,
+    };
     
     if (backupData.members?.length) {
       for (const m of backupData.members) {
         try {
           const { id, ...data } = m;
           await storage.createMember(data);
-          memberCount++;
+          counts.members++;
         } catch (err) {
           console.error(`Seed member error (${m.name}):`, err);
         }
@@ -43,7 +48,7 @@ export async function seedIfEmpty() {
         try {
           const { id, ...data } = p;
           await storage.createPayment(data);
-          paymentCount++;
+          counts.payments++;
         } catch (err) {
           console.error("Seed payment error:", err);
         }
@@ -55,14 +60,60 @@ export async function seedIfEmpty() {
         try {
           const { id, ...data } = c;
           await storage.createCourt(data);
-          courtCount++;
+          counts.courts++;
         } catch (err) {
           console.error("Seed court error:", err);
         }
       }
     }
 
-    console.log(`Seed complete: ${memberCount} members, ${paymentCount} payments, ${courtCount} courts`);
+    if (backupData.bookings?.length) {
+      for (const b of backupData.bookings) {
+        try {
+          const { id, ...data } = b;
+          await storage.createBooking(data);
+          counts.bookings++;
+        } catch (err) {
+          console.error("Seed booking error:", err);
+        }
+      }
+    }
+
+    if (backupData.tournaments?.length) {
+      for (const t of backupData.tournaments) {
+        try {
+          const { id, ...data } = t;
+          await storage.createTournament(data);
+          counts.tournaments++;
+        } catch (err) {
+          console.error("Seed tournament error:", err);
+        }
+      }
+    }
+
+    if (backupData.monthlyMeetings?.length) {
+      for (const m of backupData.monthlyMeetings) {
+        try {
+          const { id, ...data } = m;
+          await storage.createMonthlyMeeting(data);
+          counts.monthlyMeetings++;
+        } catch (err) {
+          console.error("Seed monthly meeting error:", err);
+        }
+      }
+    }
+
+    if (backupData.settings) {
+      try {
+        const { id, ...data } = backupData.settings;
+        await storage.updateSettings(data);
+        console.log("Settings restored");
+      } catch (err) {
+        console.error("Seed settings error:", err);
+      }
+    }
+
+    console.log(`Seed complete: ${counts.members} members, ${counts.payments} payments, ${counts.courts} courts, ${counts.bookings} bookings, ${counts.tournaments} tournaments, ${counts.monthlyMeetings} monthly meetings`);
   } catch (error) {
     console.error("Seed error:", error);
   }

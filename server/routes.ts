@@ -755,8 +755,8 @@ export async function registerRoutes(
 
   app.post("/api/backup", async (req, res) => {
     try {
-      const { members, payments } = req.body;
-      let imported = { members: 0, payments: 0, errors: [] as string[] };
+      const { members, payments, courts, bookings, tournaments, monthlyMeetings } = req.body;
+      let imported = { members: 0, payments: 0, courts: 0, bookings: 0, tournaments: 0, monthlyMeetings: 0, errors: [] as string[] };
       
       if (members?.length) {
         for (const m of members) {
@@ -780,6 +780,64 @@ export async function registerRoutes(
             console.error("Payment import error:", err);
             imported.errors.push(`Payment: ${String(err)}`);
           }
+        }
+      }
+      if (courts?.length) {
+        for (const c of courts) {
+          try {
+            const { id, ...data } = c;
+            await storage.createCourt(data);
+            imported.courts++;
+          } catch (err) {
+            console.error("Court import error:", err);
+            imported.errors.push(`Court: ${String(err)}`);
+          }
+        }
+      }
+      if (bookings?.length) {
+        for (const b of bookings) {
+          try {
+            const { id, ...data } = b;
+            await storage.createBooking(data);
+            imported.bookings++;
+          } catch (err) {
+            console.error("Booking import error:", err);
+            imported.errors.push(`Booking: ${String(err)}`);
+          }
+        }
+      }
+      if (tournaments?.length) {
+        for (const t of tournaments) {
+          try {
+            const { id, ...data } = t;
+            await storage.createTournament(data);
+            imported.tournaments++;
+          } catch (err) {
+            console.error("Tournament import error:", err);
+            imported.errors.push(`Tournament: ${String(err)}`);
+          }
+        }
+      }
+      if (monthlyMeetings?.length) {
+        for (const m of monthlyMeetings) {
+          try {
+            const { id, ...data } = m;
+            await storage.createMonthlyMeeting(data);
+            imported.monthlyMeetings++;
+          } catch (err) {
+            console.error("Monthly meeting import error:", err);
+            imported.errors.push(`MonthlyMeeting: ${String(err)}`);
+          }
+        }
+      }
+      const { settings } = req.body;
+      if (settings) {
+        try {
+          const { id, ...data } = settings;
+          await storage.updateSettings(data);
+        } catch (err) {
+          console.error("Settings import error:", err);
+          imported.errors.push(`Settings: ${String(err)}`);
         }
       }
       res.json({ success: true, imported });
