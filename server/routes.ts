@@ -44,12 +44,14 @@ export async function registerRoutes(
     try {
       const result = insertMemberSchema.safeParse(req.body);
       if (!result.success) {
+        console.error("Member validation error:", result.error.errors);
         return res.status(400).json({ error: result.error.errors });
       }
       const member = await storage.createMember(result.data);
       res.status(201).json(member);
     } catch (error) {
-      res.status(500).json({ error: "Failed to create member" });
+      console.error("Member creation error:", error);
+      res.status(500).json({ error: "Failed to create member", details: String(error) });
     }
   });
 
@@ -754,24 +756,36 @@ export async function registerRoutes(
   app.post("/api/backup", async (req, res) => {
     try {
       const { members, payments } = req.body;
-      let imported = { members: 0, payments: 0 };
+      let imported = { members: 0, payments: 0, errors: [] as string[] };
+      
       if (members?.length) {
         for (const m of members) {
-          const { id, ...data } = m;
-          await storage.createMember(data);
+          try {
+            const { id, ...data } = m;
+            await storage.createMember(data);
+            imported.members++;
+          } catch (err) {
+            console.error("Member import error:", m.name, err);
+            imported.errors.push(`Member ${m.name}: ${String(err)}`);
+          }
         }
-        imported.members = members.length;
       }
       if (payments?.length) {
         for (const p of payments) {
-          const { id, ...data } = p;
-          await storage.createPayment(data);
+          try {
+            const { id, ...data } = p;
+            await storage.createPayment(data);
+            imported.payments++;
+          } catch (err) {
+            console.error("Payment import error:", err);
+            imported.errors.push(`Payment: ${String(err)}`);
+          }
         }
-        imported.payments = payments.length;
       }
       res.json({ success: true, imported });
     } catch (error) {
-      res.status(500).json({ error: "Failed to import backup" });
+      console.error("Backup import error:", error);
+      res.status(500).json({ error: "Failed to import backup", details: String(error) });
     }
   });
 
