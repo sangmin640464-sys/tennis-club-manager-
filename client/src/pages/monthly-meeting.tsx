@@ -303,69 +303,71 @@ export default function MonthlyMeetingPage() {
             <p className="text-sm text-muted-foreground mb-4">
               체크된 회원만 이번 달 시합에 참가합니다. 조 이동은 회원 옆 화살표 버튼을 클릭하세요.
             </p>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {MEETING_GROUPS.map((group) => (
-                <Card key={group} className="min-h-[300px]">
-                  <CardHeader className="py-3 px-3">
-                    <CardTitle className="text-center text-lg font-bold">
-                      {group}조 ({getMembersByGroup(group).length}명)
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-2 py-1">
-                    <div className="space-y-1">
-                      {getMembersByGroup(group).map((member) => {
-                        const entry = getEntryForMember(member.id);
-                        return (
-                          <div
-                            key={member.id}
-                            className="flex items-center gap-1 py-1 px-1 rounded hover-elevate"
-                            data-testid={`member-row-${member.id}`}
-                          >
-                            <Checkbox
-                              checked={isParticipating(member.id)}
-                              onCheckedChange={(checked) =>
-                                handleParticipationToggle(member.id, !!checked)
-                              }
-                              disabled={!isAdmin}
-                              data-testid={`checkbox-participate-${member.id}`}
-                            />
-                            <span className="flex-1 text-sm truncate">
-                              {member.name}
-                            </span>
-                            {entry && isAdmin && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className={`h-6 w-6 ${entry.notes ? "text-primary" : "text-muted-foreground"}`}
-                                onClick={() => handleNotesClick(entry)}
-                                data-testid={`button-notes-${member.id}`}
-                              >
-                                <MessageSquare className="h-3 w-3" />
-                              </Button>
-                            )}
-                            {isAdmin && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-muted-foreground"
-                                onClick={() => handleMoveClick(member)}
-                                data-testid={`button-move-${member.id}`}
-                              >
-                                <MoveRight className="h-3 w-3" />
-                              </Button>
-                            )}
+            <div className="overflow-x-auto pb-4">
+              <div className="flex gap-3 min-w-max">
+                {MEETING_GROUPS.map((group) => (
+                  <Card key={group} className="min-h-[300px] w-[200px] flex-shrink-0">
+                    <CardHeader className="py-3 px-3">
+                      <CardTitle className="text-center text-lg font-bold">
+                        {group}조 ({getMembersByGroup(group).length}명)
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-2 py-1">
+                      <div className="space-y-1">
+                        {getMembersByGroup(group).map((member) => {
+                          const entry = getEntryForMember(member.id);
+                          return (
+                            <div
+                              key={member.id}
+                              className="flex items-center gap-1 py-1 px-1 rounded hover-elevate"
+                              data-testid={`member-row-${member.id}`}
+                            >
+                              <Checkbox
+                                checked={isParticipating(member.id)}
+                                onCheckedChange={(checked) =>
+                                  handleParticipationToggle(member.id, !!checked)
+                                }
+                                disabled={!isAdmin}
+                                data-testid={`checkbox-participate-${member.id}`}
+                              />
+                              <span className="flex-1 text-sm truncate">
+                                {member.name}
+                              </span>
+                              {entry && isAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className={`h-6 w-6 ${entry.notes ? "text-primary" : "text-muted-foreground"}`}
+                                  onClick={() => handleNotesClick(entry)}
+                                  data-testid={`button-notes-${member.id}`}
+                                >
+                                  <MessageSquare className="h-3 w-3" />
+                                </Button>
+                              )}
+                              {isAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-muted-foreground"
+                                  onClick={() => handleMoveClick(member)}
+                                  data-testid={`button-move-${member.id}`}
+                                >
+                                  <MoveRight className="h-3 w-3" />
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {getMembersByGroup(group).length === 0 && (
+                          <div className="text-center text-muted-foreground text-xs py-4">
+                            회원 없음
                           </div>
-                        );
-                      })}
-                      {getMembersByGroup(group).length === 0 && (
-                        <div className="text-center text-muted-foreground text-xs py-4">
-                          회원 없음
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
 
             <Card className="mt-6">
@@ -410,24 +412,26 @@ export default function MonthlyMeetingPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
-                  {MEETING_GROUPS.map((group) => {
-                    const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
-                    if (participatingMembers.length === 0) return null;
-                    return (
-                      <div key={group} className="border-b pb-4 last:border-b-0">
-                        <h3 className="font-bold text-base mb-2">{group}조 ({participatingMembers.length}명)</h3>
-                        <div className="space-y-1">
-                          {participatingMembers.map((member, idx) => (
-                            <div key={member.id} className="flex items-center gap-2 text-sm py-1" data-testid={`print-member-${member.id}`}>
-                              <span className="w-6 text-muted-foreground">{idx + 1}.</span>
-                              <span>{member.name}</span>
-                            </div>
-                          ))}
+                <div className="overflow-x-auto">
+                  <div className="flex gap-4 min-w-max print:min-w-0 print:flex-wrap print:justify-center">
+                    {MEETING_GROUPS.map((group) => {
+                      const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
+                      if (participatingMembers.length === 0) return null;
+                      return (
+                        <div key={group} className="w-[140px] flex-shrink-0 border rounded-md p-3 print:w-[120px]">
+                          <h3 className="font-bold text-base mb-3 text-center border-b pb-2">{group}조 ({participatingMembers.length}명)</h3>
+                          <div className="space-y-1">
+                            {participatingMembers.map((member, idx) => (
+                              <div key={member.id} className="flex items-center gap-2 text-sm py-1" data-testid={`print-member-${member.id}`}>
+                                <span className="w-5 text-muted-foreground text-xs">{idx + 1}.</span>
+                                <span className="truncate">{member.name}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                   {MEETING_GROUPS.every(g => getMembersByGroup(g).filter(m => isParticipating(m.id)).length === 0) && (
                     <div className="text-center text-muted-foreground py-8">
                       참가자가 없습니다. 조별 참가자 탭에서 참가자를 선택해주세요.
