@@ -166,3 +166,18 @@ export type MeetingEntry = typeof meetingEntries.$inferSelect;
 
 // Group constants for monthly meetings
 export const MEETING_GROUPS = ["A", "B", "C", "D", "E"] as const;
+
+// Backup data type for export/import
+export interface BackupData {
+  version: string;
+  exportedAt: string;
+  members: Member[];
+  payments: Payment[];
+  courts: Court[];
+  bookings: Booking[];
+  clubSettings: ClubSettings | null;
+  tournaments: Tournament[];
+  tournamentEntries: TournamentEntry[];
+  monthlyMeetings: MonthlyMeeting[];
+  meetingEntries: MeetingEntry[];
+}

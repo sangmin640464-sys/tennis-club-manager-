@@ -629,5 +629,27 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/backup", async (req, res) => {
+    try {
+      const backup = await storage.exportBackup();
+      res.json(backup);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to export backup" });
+    }
+  });
+
+  app.post("/api/admin/restore", async (req, res) => {
+    try {
+      const backupData = req.body;
+      if (!backupData || !backupData.version) {
+        return res.status(400).json({ error: "Invalid backup data" });
+      }
+      await storage.importBackup(backupData);
+      res.json({ success: true, message: "Backup restored successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to restore backup" });
+    }
+  });
+
   return httpServer;
 }

@@ -21,6 +21,7 @@ import {
   type InsertMonthlyMeeting,
   type MeetingEntry,
   type InsertMeetingEntry,
+  type BackupData,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -87,6 +88,9 @@ export interface IStorage {
   updateMeetingEntry(id: string, entry: InsertMeetingEntry): Promise<MeetingEntry | undefined>;
   deleteMeetingEntry(id: string): Promise<boolean>;
   deleteMeetingEntriesByMeeting(meetingId: string): Promise<boolean>;
+
+  exportBackup(): Promise<BackupData>;
+  importBackup(data: BackupData): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -707,6 +711,46 @@ export class MemStorage implements IStorage {
     const entries = await this.getMeetingEntries(meetingId);
     entries.forEach((e) => this.meetingEntries.delete(e.id));
     return true;
+  }
+
+  async exportBackup(): Promise<BackupData> {
+    return {
+      version: "1.0",
+      exportedAt: new Date().toISOString(),
+      members: Array.from(this.members.values()),
+      payments: Array.from(this.payments.values()),
+      courts: Array.from(this.courts.values()),
+      bookings: Array.from(this.bookings.values()),
+      clubSettings: this.settings || null,
+      tournaments: Array.from(this.tournaments.values()),
+      tournamentEntries: Array.from(this.tournamentEntries.values()),
+      monthlyMeetings: Array.from(this.monthlyMeetings.values()),
+      meetingEntries: Array.from(this.meetingEntries.values()),
+    };
+  }
+
+  async importBackup(data: BackupData): Promise<void> {
+    this.members.clear();
+    this.payments.clear();
+    this.courts.clear();
+    this.bookings.clear();
+    this.tournaments.clear();
+    this.tournamentEntries.clear();
+    this.monthlyMeetings.clear();
+    this.meetingEntries.clear();
+
+    data.members.forEach((m) => this.members.set(m.id, m));
+    data.payments.forEach((p) => this.payments.set(p.id, p));
+    data.courts.forEach((c) => this.courts.set(c.id, c));
+    data.bookings.forEach((b) => this.bookings.set(b.id, b));
+    data.tournaments.forEach((t) => this.tournaments.set(t.id, t));
+    data.tournamentEntries.forEach((e) => this.tournamentEntries.set(e.id, e));
+    data.monthlyMeetings.forEach((m) => this.monthlyMeetings.set(m.id, m));
+    data.meetingEntries.forEach((e) => this.meetingEntries.set(e.id, e));
+
+    if (data.clubSettings) {
+      this.settings = data.clubSettings;
+    }
   }
 }
 
