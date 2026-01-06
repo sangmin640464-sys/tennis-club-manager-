@@ -11,6 +11,8 @@ import {
   Lock,
   KeyRound,
   LogOut,
+  Download,
+  Upload,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -200,6 +202,67 @@ export default function Settings() {
               >
                 비밀번호 변경
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              데이터 백업
+            </h3>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const res = await fetch("/api/backup");
+                  const data = await res.json();
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `backup_${new Date().toISOString().slice(0,10)}.json`;
+                  a.click();
+                  toast({ title: "백업 파일이 다운로드되었습니다" });
+                }}
+                data-testid="button-export"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                내보내기 (Export)
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => document.getElementById("backup-file")?.click()}
+                data-testid="button-import"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                가져오기 (Import)
+              </Button>
+              <input
+                id="backup-file"
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const text = await file.text();
+                  const data = JSON.parse(text);
+                  const res = await fetch("/api/backup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data),
+                  });
+                  const result = await res.json();
+                  if (result.success) {
+                    toast({ title: `회원 ${result.imported.members}명, 거래 ${result.imported.payments}건 복원됨` });
+                  } else {
+                    toast({ title: "복원 실패", variant: "destructive" });
+                  }
+                  e.target.value = "";
+                }}
+              />
             </div>
           </CardContent>
         </Card>
