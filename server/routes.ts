@@ -642,7 +642,31 @@ export async function registerRoutes(
     try {
       const backupData = req.body;
       if (!backupData || !backupData.version) {
-        return res.status(400).json({ error: "Invalid backup data" });
+        return res.status(400).json({ error: "Invalid backup data: missing version" });
+      }
+      if (!Array.isArray(backupData.members)) {
+        return res.status(400).json({ error: "Invalid backup data: members must be an array" });
+      }
+      if (!Array.isArray(backupData.payments)) {
+        return res.status(400).json({ error: "Invalid backup data: payments must be an array" });
+      }
+      if (!Array.isArray(backupData.courts)) {
+        return res.status(400).json({ error: "Invalid backup data: courts must be an array" });
+      }
+      if (!Array.isArray(backupData.bookings)) {
+        return res.status(400).json({ error: "Invalid backup data: bookings must be an array" });
+      }
+      if (!Array.isArray(backupData.tournaments)) {
+        return res.status(400).json({ error: "Invalid backup data: tournaments must be an array" });
+      }
+      if (!Array.isArray(backupData.tournamentEntries)) {
+        return res.status(400).json({ error: "Invalid backup data: tournamentEntries must be an array" });
+      }
+      if (!Array.isArray(backupData.monthlyMeetings)) {
+        return res.status(400).json({ error: "Invalid backup data: monthlyMeetings must be an array" });
+      }
+      if (!Array.isArray(backupData.meetingEntries)) {
+        return res.status(400).json({ error: "Invalid backup data: meetingEntries must be an array" });
       }
       await storage.importBackup(backupData);
       res.json({ success: true, message: "Backup restored successfully" });

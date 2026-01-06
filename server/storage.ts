@@ -748,9 +748,7 @@ export class MemStorage implements IStorage {
     data.monthlyMeetings.forEach((m) => this.monthlyMeetings.set(m.id, m));
     data.meetingEntries.forEach((e) => this.meetingEntries.set(e.id, e));
 
-    if (data.clubSettings) {
-      this.settings = data.clubSettings;
-    }
+    this.settings = data.clubSettings ?? undefined;
   }
 }
 
