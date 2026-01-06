@@ -417,9 +417,10 @@ export default function Members() {
 
   const importCsv = useMutation({
     mutationFn: async (csvData: string) => {
-      return apiRequest("POST", "/api/members/import-csv", { csvData });
+      const response = await apiRequest("POST", "/api/members/import-csv", { csvData });
+      return response.json() as Promise<{ created: number; updated: number; errors?: string[] }>;
     },
-    onSuccess: (data: { created: number; updated: number; errors?: string[] }) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/members"] });
       toast({
         title: "CSV 가져오기 완료",
