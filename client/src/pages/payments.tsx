@@ -233,9 +233,9 @@ export default function Payments() {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((p) => {
-        const categoryMatch = p.category.toLowerCase().includes(query);
-        const descMatch = p.description?.toLowerCase().includes(query);
-        const memberName = getMemberName(p.memberId).toLowerCase();
+        const categoryMatch = p.category?.toLowerCase().includes(query) || false;
+        const descMatch = p.description?.toLowerCase().includes(query) || false;
+        const memberName = getMemberName(p.memberId)?.toLowerCase() || "";
         const memberMatch = memberName.includes(query);
         return categoryMatch || descMatch || memberMatch;
       });
