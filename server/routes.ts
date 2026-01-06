@@ -720,5 +720,47 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/backup", async (req, res) => {
+    try {
+      const [members, payments, courts, bookings, teamMatches, monthlyMeetings, meetingEntries, clubSettings] = await Promise.all([
+        storage.getMembers(),
+        storage.getPayments(),
+        storage.getCourts(),
+        storage.getBookings(),
+        storage.getTeamMatches(),
+        storage.getMonthlyMeetings(),
+        Promise.resolve([]),
+        storage.getClubSettings(),
+      ]);
+      res.json({ members, payments, courts, bookings, teamMatches, monthlyMeetings, clubSettings, exportDate: new Date().toISOString() });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to export backup" });
+    }
+  });
+
+  app.post("/api/backup", async (req, res) => {
+    try {
+      const { members, payments } = req.body;
+      let imported = { members: 0, payments: 0 };
+      if (members?.length) {
+        for (const m of members) {
+          const { id, ...data } = m;
+          await storage.createMember(data);
+        }
+        imported.members = members.length;
+      }
+      if (payments?.length) {
+        for (const p of payments) {
+          const { id, ...data } = p;
+          await storage.createPayment(data);
+        }
+        imported.payments = payments.length;
+      }
+      res.json({ success: true, imported });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to import backup" });
+    }
+  });
+
   return httpServer;
 }
