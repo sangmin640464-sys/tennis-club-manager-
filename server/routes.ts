@@ -735,18 +735,18 @@ export async function registerRoutes(
 
   app.get("/api/backup", async (req, res) => {
     try {
-      const [members, payments, courts, bookings, teamMatches, monthlyMeetings, meetingEntries, clubSettings] = await Promise.all([
+      const [members, payments, courts, bookings, tournaments, monthlyMeetings, settings] = await Promise.all([
         storage.getMembers(),
         storage.getPayments(),
         storage.getCourts(),
         storage.getBookings(),
-        storage.getTeamMatches(),
+        storage.getTournaments(),
         storage.getMonthlyMeetings(),
-        Promise.resolve([]),
-        storage.getClubSettings(),
+        storage.getSettings(),
       ]);
-      res.json({ members, payments, courts, bookings, teamMatches, monthlyMeetings, clubSettings, exportDate: new Date().toISOString() });
+      res.json({ members, payments, courts, bookings, tournaments, monthlyMeetings, settings, exportDate: new Date().toISOString() });
     } catch (error) {
+      console.error("Backup export error:", error);
       res.status(500).json({ error: "Failed to export backup" });
     }
   });
