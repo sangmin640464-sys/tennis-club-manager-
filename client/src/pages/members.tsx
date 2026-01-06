@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +51,6 @@ import {
   Pencil,
   Trash2,
   MessageSquare,
-  Upload,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useAdmin } from "@/contexts/admin-context";
@@ -63,7 +62,6 @@ const ROLE_OPTIONS = [
   "경기이사1", "경기이사2", "경기이사3",
   "홍보이사1", "홍보이사2",
   "관리이사1", "관리이사2",
-  "고문", "자문", "명예고문",
   "회원"
 ];
 
@@ -73,7 +71,6 @@ const ROLE_ORDER: Record<string, number> = {
   "경기이사1": 7, "경기이사2": 8, "경기이사3": 9,
   "홍보이사1": 10, "홍보이사2": 11,
   "관리이사1": 12, "관리이사2": 13,
-  "고문": 14, "자문": 15, "명예고문": 16,
   "회원": 100
 };
 const PAYMENT_METHOD_OPTIONS = ["1년완납", "자동이체", "미정", "지원"];
@@ -384,7 +381,6 @@ export default function Members() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | undefined>();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
     queryKey: ["/api/members"],
@@ -416,40 +412,6 @@ export default function Members() {
       toast({ title: "삭제에 실패했습니다", variant: "destructive" });
     },
   });
-
-  const importCsv = useMutation({
-    mutationFn: async (csvData: string) => {
-      const response = await apiRequest("POST", "/api/members/import-csv", { csvData });
-      return response.json() as Promise<{ created: number; updated: number; errors?: string[] }>;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
-      toast({
-        title: "CSV 가져오기 완료",
-        description: `신규 ${data.created}명, 업데이트 ${data.updated}명${data.errors ? `, 오류 ${data.errors.length}건` : ""}`,
-      });
-    },
-    onError: () => {
-      toast({ title: "CSV 가져오기 실패", variant: "destructive" });
-    },
-  });
-
-  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const csvData = event.target?.result as string;
-      if (csvData) {
-        importCsv.mutate(csvData);
-      }
-    };
-    reader.readAsText(file);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
 
   const handleEditMember = (member: Member) => {
     setEditingMember(member);
@@ -521,12 +483,9 @@ export default function Members() {
     const today = new Date();
     const dateStr = `${today.getFullYear()}년 ${String(today.getMonth() + 1).padStart(2, '0')}월 ${String(today.getDate()).padStart(2, '0')}일`;
     
-    const colCount = 3;
-    const rowsPerCol = Math.ceil(sortedMembers.length / colCount);
-    const columns = [];
-    for (let i = 0; i < colCount; i++) {
-      columns.push(sortedMembers.slice(i * rowsPerCol, (i + 1) * rowsPerCol));
-    }
+    const half = Math.ceil(sortedMembers.length / 2);
+    const leftColumn = sortedMembers.slice(0, half);
+    const rightColumn = sortedMembers.slice(half);
 
     const printContent = `
       <!DOCTYPE html>
@@ -535,36 +494,35 @@ export default function Members() {
         <meta charset="UTF-8">
         <title>범서 테니스 클럽 회원 명부</title>
         <style>
-          @page { size: A4; margin: 8mm 10mm; }
+          @page { size: A4; margin: 15mm; }
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { 
             font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 9px;
-            line-height: 1.2;
+            font-size: 11px;
+            line-height: 1.4;
           }
-          .header { text-align: center; margin-bottom: 8px; }
-          .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
-          .header h2 { font-size: 11px; font-weight: 500; color: #666; }
-          .date { text-align: right; font-size: 8px; color: #666; margin-bottom: 6px; }
-          .total { text-align: right; font-size: 9px; color: #333; margin-bottom: 4px; }
-          .container { display: flex; gap: 6px; }
+          .header { text-align: center; margin-bottom: 20px; }
+          .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+          .header h2 { font-size: 14px; font-weight: 500; color: #666; }
+          .date { text-align: right; font-size: 10px; color: #666; margin-bottom: 10px; }
+          .container { display: flex; gap: 20px; }
           .column { flex: 1; }
           table { width: 100%; border-collapse: collapse; }
           th, td { 
-            border: 1px solid #ccc; 
-            padding: 2px 4px; 
+            border: 1px solid #ddd; 
+            padding: 6px 8px; 
             text-align: left;
           }
           th { 
-            background: #f0f0f0; 
+            background: #f5f5f5; 
             font-weight: 600;
-            font-size: 8px;
+            font-size: 10px;
           }
-          td { font-size: 8px; }
-          .no { width: 20px; text-align: center; }
-          .name { }
-          .phone { font-size: 7px; }
-          .role { text-align: center; font-size: 7px; }
+          td { font-size: 10px; }
+          .no { width: 30px; text-align: center; }
+          .name { width: 60px; }
+          .phone { width: 100px; }
+          .role { width: 60px; text-align: center; }
           @media print {
             body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           }
@@ -575,33 +533,52 @@ export default function Members() {
           <h1>범서 테니스 클럽</h1>
           <h2>회원 명부</h2>
         </div>
-        <div class="total">총 ${sortedMembers.length}명</div>
         <div class="date">출력일: ${dateStr}</div>
         <div class="container">
-          ${columns.map((col, colIdx) => `
-            <div class="column">
-              <table>
-                <thead>
+          <div class="column">
+            <table>
+              <thead>
+                <tr>
+                  <th class="no">NO.</th>
+                  <th class="name">이름</th>
+                  <th class="phone">연락처</th>
+                  <th class="role">직책</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${leftColumn.map((m, i) => `
                   <tr>
-                    <th class="no">NO</th>
-                    <th class="name">이름</th>
-                    <th class="phone">연락처</th>
-                    <th class="role">직책</th>
+                    <td class="no">${i + 1}</td>
+                    <td class="name">${m.name}</td>
+                    <td class="phone">${m.phone}</td>
+                    <td class="role">${m.role}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  ${col.map((m, i) => `
-                    <tr>
-                      <td class="no">${colIdx * rowsPerCol + i + 1}</td>
-                      <td class="name">${m.name}</td>
-                      <td class="phone">${m.phone}</td>
-                      <td class="role">${m.role}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          `).join('')}
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="column">
+            <table>
+              <thead>
+                <tr>
+                  <th class="no">NO.</th>
+                  <th class="name">이름</th>
+                  <th class="phone">연락처</th>
+                  <th class="role">직책</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rightColumn.map((m, i) => `
+                  <tr>
+                    <td class="no">${half + i + 1}</td>
+                    <td class="name">${m.name}</td>
+                    <td class="phone">${m.phone}</td>
+                    <td class="role">${m.role}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
         </div>
       </body>
       </html>
@@ -661,33 +638,11 @@ export default function Members() {
               <span className="sm:hidden">출력</span>
             </Button>
             {isAdmin && (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv"
-                  className="hidden"
-                  onChange={handleCsvUpload}
-                  data-testid="input-csv-file"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs sm:text-sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={importCsv.isPending}
-                  data-testid="button-import-csv"
-                >
-                  <Upload className="h-4 w-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">{importCsv.isPending ? "가져오는 중..." : "CSV 가져오기"}</span>
-                  <span className="sm:hidden">{importCsv.isPending ? "..." : "CSV"}</span>
-                </Button>
-                <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
-                  <Plus className="h-4 w-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">회원 추가</span>
-                  <span className="sm:hidden">추가</span>
-                </Button>
-              </>
+              <Button size="sm" className="text-xs sm:text-sm" onClick={() => setDialogOpen(true)} data-testid="button-add-member">
+                <Plus className="h-4 w-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">회원 추가</span>
+                <span className="sm:hidden">추가</span>
+              </Button>
             )}
           </div>
         </div>
