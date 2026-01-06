@@ -24,6 +24,7 @@ import {
   BarChart3,
   Plus,
   Trash2,
+  Pencil,
   Camera,
   MessageSquare,
   Sparkles,
@@ -68,6 +69,7 @@ export default function Payments() {
   const [isParsingText, setIsParsingText] = useState(false);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   
   const [searchQuery, setSearchQuery] = useState("");
   const [filterYear, setFilterYear] = useState("all");
@@ -101,6 +103,20 @@ export default function Payments() {
     },
   });
 
+  const updatePayment = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: InsertPayment }) => {
+      return apiRequest("PATCH", `/api/payments/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({ title: "수정되었습니다" });
+      resetForm();
+    },
+    onError: () => {
+      toast({ title: "수정에 실패했습니다", variant: "destructive" });
+    },
+  });
+
   const deletePayment = useMutation({
     mutationFn: async (id: string) => {
       return apiRequest("DELETE", `/api/payments/${id}`);
@@ -120,6 +136,21 @@ export default function Payments() {
     setMemberId("");
     setPaymentText("");
     setReceiptPreview(null);
+    setEditingPayment(null);
+    setFlow("income");
+    setCategory("월회비");
+    setDate(new Date().toISOString().split("T")[0]);
+  };
+
+  const handleEdit = (payment: Payment) => {
+    setEditingPayment(payment);
+    setFlow(payment.flow as "income" | "expense");
+    setCategory(payment.category);
+    setAmount(String(payment.amount));
+    setDate(payment.date);
+    setDescription(payment.description || "");
+    setMemberId(payment.memberId || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const applyParsedData = (parsed: ParsedTransaction) => {
@@ -156,7 +187,7 @@ export default function Payments() {
       return;
     }
 
-    createPayment.mutate({
+    const paymentData: InsertPayment = {
       memberId: memberId && memberId !== "none" ? memberId : null,
       amount: Number(amount),
       flow,
@@ -165,7 +196,13 @@ export default function Payments() {
       status: "paid",
       date,
       description: description || null,
-    });
+    };
+
+    if (editingPayment) {
+      updatePayment.mutate({ id: editingPayment.id, data: paymentData });
+    } else {
+      createPayment.mutate(paymentData);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -566,9 +603,16 @@ export default function Payments() {
         {isAdmin && (
           <Card>
             <CardContent className="p-4 sm:p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <BarChart3 className="h-5 w-5 text-muted-foreground" />
-                <h2 className="font-semibold">수입/지출 관리</h2>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                  <h2 className="font-semibold">
+                    {editingPayment ? "거래 내역 수정" : "수입/지출 관리"}
+                  </h2>
+                </div>
+                {editingPayment && (
+                  <Badge variant="secondary">수정 모드</Badge>
+                )}
               </div>
 
               <Tabs defaultValue="manual" className="w-full">
@@ -772,15 +816,36 @@ export default function Payments() {
               </div>
             )}
 
-            <Button
-              onClick={handleSubmit}
-              disabled={createPayment.isPending || !amount}
-              className="w-full mt-4"
-              data-testid="button-submit"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {createPayment.isPending ? "등록 중..." : "등록하기"}
-            </Button>
+            <div className="flex gap-2 mt-4">
+              {editingPayment && (
+                <Button
+                  variant="outline"
+                  onClick={resetForm}
+                  className="flex-1"
+                  data-testid="button-cancel-edit"
+                >
+                  취소
+                </Button>
+              )}
+              <Button
+                onClick={handleSubmit}
+                disabled={createPayment.isPending || updatePayment.isPending || !amount}
+                className="flex-1"
+                data-testid="button-submit"
+              >
+                {editingPayment ? (
+                  <>
+                    <Pencil className="h-4 w-4 mr-2" />
+                    {updatePayment.isPending ? "수정 중..." : "수정하기"}
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    {createPayment.isPending ? "등록 중..." : "등록하기"}
+                  </>
+                )}
+              </Button>
+            </div>
           </CardContent>
         </Card>
         )}
@@ -884,20 +949,31 @@ export default function Payments() {
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1">
                               <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
                                 {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
                               </span>
                               {isAdmin && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => handleDelete(payment.id)}
-                                  data-testid={`button-delete-${payment.id}`}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleEdit(payment)}
+                                    data-testid={`button-edit-${payment.id}`}
+                                  >
+                                    <Pencil className="h-4 w-4 text-muted-foreground" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleDelete(payment.id)}
+                                    data-testid={`button-delete-${payment.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </>
                               )}
                             </div>
                           </div>
