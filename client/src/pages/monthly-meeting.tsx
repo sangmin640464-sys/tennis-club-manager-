@@ -412,30 +412,34 @@ export default function MonthlyMeetingPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
+                <div className="grid grid-cols-5 gap-4 print:gap-2">
                   {MEETING_GROUPS.map((group) => {
                     const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
-                    if (participatingMembers.length === 0) return null;
                     return (
-                      <div key={group} className="border-b pb-4 last:border-b-0">
-                        <h3 className="font-bold text-base mb-2">{group}조 ({participatingMembers.length}명)</h3>
+                      <div key={group} className="border rounded-md p-3 print:p-2 print:border-gray-300">
+                        <h3 className="font-bold text-base mb-2 text-center border-b pb-2 print:text-sm">{group}조 ({participatingMembers.length}명)</h3>
                         <div className="space-y-1">
                           {participatingMembers.map((member, idx) => (
-                            <div key={member.id} className="flex items-center gap-2 text-sm py-1" data-testid={`print-member-${member.id}`}>
-                              <span className="w-6 text-muted-foreground">{idx + 1}.</span>
+                            <div key={member.id} className="flex items-center gap-1 text-sm py-0.5 print:text-xs" data-testid={`print-member-${member.id}`}>
+                              <span className="w-5 text-muted-foreground print:w-4">{idx + 1}.</span>
                               <span>{member.name}</span>
                             </div>
                           ))}
+                          {participatingMembers.length === 0 && (
+                            <div className="text-center text-muted-foreground text-xs py-2">
+                              참가자 없음
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
                   })}
-                  {MEETING_GROUPS.every(g => getMembersByGroup(g).filter(m => isParticipating(m.id)).length === 0) && (
-                    <div className="text-center text-muted-foreground py-8">
-                      참가자가 없습니다. 조별 참가자 탭에서 참가자를 선택해주세요.
-                    </div>
-                  )}
                 </div>
+                {MEETING_GROUPS.every(g => getMembersByGroup(g).filter(m => isParticipating(m.id)).length === 0) && (
+                  <div className="text-center text-muted-foreground py-8">
+                    참가자가 없습니다. 조별 참가자 탭에서 참가자를 선택해주세요.
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
