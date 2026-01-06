@@ -44,14 +44,12 @@ export async function registerRoutes(
     try {
       const result = insertMemberSchema.safeParse(req.body);
       if (!result.success) {
-        console.error("Member validation error:", result.error.errors);
         return res.status(400).json({ error: result.error.errors });
       }
       const member = await storage.createMember(result.data);
       res.status(201).json(member);
     } catch (error) {
-      console.error("Member creation error:", error);
-      res.status(500).json({ error: "Failed to create member", details: String(error) });
+      res.status(500).json({ error: "Failed to create member" });
     }
   });
 
@@ -586,7 +584,6 @@ export async function registerRoutes(
         return res.status(400).json({ error: result.error.errors });
       }
       const entry = await storage.createTournamentEntry(result.data);
-      await storage.addMemberPoints(result.data.memberId, 3);
       res.status(201).json(entry);
     } catch (error) {
       res.status(500).json({ error: "Failed to create entry" });
@@ -689,9 +686,6 @@ export async function registerRoutes(
         return res.status(400).json({ error: result.error.errors });
       }
       const entry = await storage.createMeetingEntry(result.data);
-      if (result.data.attended === 1) {
-        await storage.addMemberPoints(result.data.memberId, 2);
-      }
       res.status(201).json(entry);
     } catch (error) {
       res.status(500).json({ error: "Failed to create entry" });
@@ -723,127 +717,6 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete entry" });
-    }
-  });
-
-  app.post("/api/members/reset-points", async (req, res) => {
-    try {
-      await storage.resetAllPoints();
-      res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to reset points" });
-    }
-  });
-
-  app.get("/api/backup", async (req, res) => {
-    try {
-      const [members, payments, courts, bookings, tournaments, monthlyMeetings, settings] = await Promise.all([
-        storage.getMembers(),
-        storage.getPayments(),
-        storage.getCourts(),
-        storage.getBookings(),
-        storage.getTournaments(),
-        storage.getMonthlyMeetings(),
-        storage.getSettings(),
-      ]);
-      res.json({ members, payments, courts, bookings, tournaments, monthlyMeetings, settings, exportDate: new Date().toISOString() });
-    } catch (error) {
-      console.error("Backup export error:", error);
-      res.status(500).json({ error: "Failed to export backup" });
-    }
-  });
-
-  app.post("/api/backup", async (req, res) => {
-    try {
-      const { members, payments, courts, bookings, tournaments, monthlyMeetings } = req.body;
-      let imported = { members: 0, payments: 0, courts: 0, bookings: 0, tournaments: 0, monthlyMeetings: 0, errors: [] as string[] };
-      
-      if (members?.length) {
-        for (const m of members) {
-          try {
-            const { id, ...data } = m;
-            await storage.createMember(data);
-            imported.members++;
-          } catch (err) {
-            console.error("Member import error:", m.name, err);
-            imported.errors.push(`Member ${m.name}: ${String(err)}`);
-          }
-        }
-      }
-      if (payments?.length) {
-        for (const p of payments) {
-          try {
-            const { id, ...data } = p;
-            await storage.createPayment(data);
-            imported.payments++;
-          } catch (err) {
-            console.error("Payment import error:", err);
-            imported.errors.push(`Payment: ${String(err)}`);
-          }
-        }
-      }
-      if (courts?.length) {
-        for (const c of courts) {
-          try {
-            const { id, ...data } = c;
-            await storage.createCourt(data);
-            imported.courts++;
-          } catch (err) {
-            console.error("Court import error:", err);
-            imported.errors.push(`Court: ${String(err)}`);
-          }
-        }
-      }
-      if (bookings?.length) {
-        for (const b of bookings) {
-          try {
-            const { id, ...data } = b;
-            await storage.createBooking(data);
-            imported.bookings++;
-          } catch (err) {
-            console.error("Booking import error:", err);
-            imported.errors.push(`Booking: ${String(err)}`);
-          }
-        }
-      }
-      if (tournaments?.length) {
-        for (const t of tournaments) {
-          try {
-            const { id, ...data } = t;
-            await storage.createTournament(data);
-            imported.tournaments++;
-          } catch (err) {
-            console.error("Tournament import error:", err);
-            imported.errors.push(`Tournament: ${String(err)}`);
-          }
-        }
-      }
-      if (monthlyMeetings?.length) {
-        for (const m of monthlyMeetings) {
-          try {
-            const { id, ...data } = m;
-            await storage.createMonthlyMeeting(data);
-            imported.monthlyMeetings++;
-          } catch (err) {
-            console.error("Monthly meeting import error:", err);
-            imported.errors.push(`MonthlyMeeting: ${String(err)}`);
-          }
-        }
-      }
-      const { settings } = req.body;
-      if (settings) {
-        try {
-          const { id, ...data } = settings;
-          await storage.updateSettings(data);
-        } catch (err) {
-          console.error("Settings import error:", err);
-          imported.errors.push(`Settings: ${String(err)}`);
-        }
-      }
-      res.json({ success: true, imported });
-    } catch (error) {
-      console.error("Backup import error:", error);
-      res.status(500).json({ error: "Failed to import backup", details: String(error) });
     }
   });
 
