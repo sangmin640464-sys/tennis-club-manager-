@@ -11,7 +11,11 @@ const viteLogger = createLogger();
 export async function setupVite(server: Server, app: Express) {
   const serverOptions = {
     middlewareMode: true,
-    hmr: { server, path: "/vite-hmr" },
+    hmr: { 
+      server, 
+      path: "/vite-hmr",
+      overlay: true, // 에러 오버레이 표시
+    },
     allowedHosts: true as const,
   };
 
@@ -22,7 +26,10 @@ export async function setupVite(server: Server, app: Express) {
       ...viteLogger,
       error: (msg, options) => {
         viteLogger.error(msg, options);
-        process.exit(1);
+        // 개발 모드에서는 프로세스를 종료하지 않음
+        if (process.env.NODE_ENV === "production") {
+          process.exit(1);
+        }
       },
     },
     server: serverOptions,

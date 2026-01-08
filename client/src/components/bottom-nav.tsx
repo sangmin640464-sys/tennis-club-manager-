@@ -6,15 +6,17 @@ import {
   Calendar,
   ListOrdered,
   Trophy,
+  Settings,
 } from "lucide-react";
 
 const navItems = [
   { icon: Home, label: "홈", href: "/" },
-  { icon: Users, label: "명부", href: "/members" },
-  { icon: CreditCard, label: "회비", href: "/payments" },
+  { icon: Users, label: "회원", href: "/members" },
+  { icon: CreditCard, label: "예산", href: "/payments" },
   { icon: Calendar, label: "일정", href: "/courts" },
   { icon: ListOrdered, label: "단체전", href: "/team-match" },
   { icon: Trophy, label: "월례회", href: "/monthly-meeting" },
+  { icon: Settings, label: "관리자", href: "/settings" },
 ];
 
 export function BottomNav() {

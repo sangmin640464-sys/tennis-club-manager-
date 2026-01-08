@@ -1,10 +1,9 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
 });
@@ -18,8 +17,8 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
 // Members table
-export const members = pgTable("members", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const members = sqliteTable("members", {
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   role: text("role").notNull().default("회원"), // 회장, 부회장, 총무(남)1, 총무(여)1, 회원
   phone: text("phone").notNull(),
@@ -36,8 +35,8 @@ export type InsertMember = z.infer<typeof insertMemberSchema>;
 export type Member = typeof members.$inferSelect;
 
 // Courts table
-export const courts = pgTable("courts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const courts = sqliteTable("courts", {
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   type: text("type").notNull(), // 'indoor', 'outdoor', 'clay', 'hard'
   status: text("status").notNull().default("available"), // 'available', 'maintenance'
@@ -49,10 +48,10 @@ export type InsertCourt = z.infer<typeof insertCourtSchema>;
 export type Court = typeof courts.$inferSelect;
 
 // Bookings table
-export const bookings = pgTable("bookings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  courtId: varchar("court_id").notNull(),
-  memberId: varchar("member_id").notNull(),
+export const bookings = sqliteTable("bookings", {
+  id: text("id").primaryKey(),
+  courtId: text("court_id").notNull(),
+  memberId: text("member_id").notNull(),
   date: text("date").notNull(),
   startTime: text("start_time").notNull(),
   endTime: text("end_time").notNull(),
@@ -64,9 +63,9 @@ export type InsertBooking = z.infer<typeof insertBookingSchema>;
 export type Booking = typeof bookings.$inferSelect;
 
 // Payments table
-export const payments = pgTable("payments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  memberId: varchar("member_id"),
+export const payments = sqliteTable("payments", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id"),
   amount: integer("amount").notNull(),
   flow: text("flow").notNull().default("income"), // 'income', 'expense'
   category: text("category").notNull().default("월회비"), // 월회비, 행사비, 운영비, 기타수입, 기타지출
@@ -81,8 +80,8 @@ export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type Payment = typeof payments.$inferSelect;
 
 // Club settings
-export const clubSettings = pgTable("club_settings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const clubSettings = sqliteTable("club_settings", {
+  id: text("id").primaryKey(),
   clubName: text("club_name").notNull(),
   address: text("address"),
   phone: text("phone"),
@@ -96,8 +95,8 @@ export type InsertClubSettings = z.infer<typeof insertClubSettingsSchema>;
 export type ClubSettings = typeof clubSettings.$inferSelect;
 
 // Club events/schedules
-export const clubEvents = pgTable("club_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const clubEvents = sqliteTable("club_events", {
+  id: text("id").primaryKey(),
   title: text("title").notNull(),
   date: text("date").notNull(),
   time: text("time"),
@@ -109,8 +108,8 @@ export type InsertClubEvent = z.infer<typeof insertClubEventSchema>;
 export type ClubEvent = typeof clubEvents.$inferSelect;
 
 // Tournaments table
-export const tournaments = pgTable("tournaments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const tournaments = sqliteTable("tournaments", {
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   year: text("year").notNull(),
   description: text("description"),
@@ -121,10 +120,10 @@ export type InsertTournament = z.infer<typeof insertTournamentSchema>;
 export type Tournament = typeof tournaments.$inferSelect;
 
 // Tournament entries (player assignments to tournaments/divisions)
-export const tournamentEntries = pgTable("tournament_entries", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tournamentId: varchar("tournament_id").notNull(),
-  memberId: varchar("member_id").notNull(),
+export const tournamentEntries = sqliteTable("tournament_entries", {
+  id: text("id").primaryKey(),
+  tournamentId: text("tournament_id").notNull(),
+  memberId: text("member_id").notNull(),
   division: text("division").notNull().default("미지정"), // 왕중왕부, 금배1, 금배2, 은배1, 은배2, 동배1-4, 여자금배, 여자은배, 테린이1, 테린이2
   isLeader: integer("is_leader").notNull().default(0), // 0 = false, 1 = true
 });
@@ -141,8 +140,8 @@ export const DIVISIONS = [
 ] as const;
 
 // Monthly meetings table
-export const monthlyMeetings = pgTable("monthly_meetings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const monthlyMeetings = sqliteTable("monthly_meetings", {
+  id: text("id").primaryKey(),
   year: text("year").notNull(),
   month: text("month").notNull(),
 });
@@ -152,10 +151,10 @@ export type InsertMonthlyMeeting = z.infer<typeof insertMonthlyMeetingSchema>;
 export type MonthlyMeeting = typeof monthlyMeetings.$inferSelect;
 
 // Monthly meeting entries (attendance records for each meeting)
-export const meetingEntries = pgTable("meeting_entries", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  meetingId: varchar("meeting_id").notNull(),
-  memberId: varchar("member_id").notNull(),
+export const meetingEntries = sqliteTable("meeting_entries", {
+  id: text("id").primaryKey(),
+  meetingId: text("meeting_id").notNull(),
+  memberId: text("member_id").notNull(),
   attended: integer("attended").notNull().default(1), // 0 = false, 1 = true (default participating)
   notes: text("notes"),
 });

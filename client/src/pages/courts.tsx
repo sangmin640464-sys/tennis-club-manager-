@@ -34,6 +34,7 @@ import {
   Edit2,
 } from "lucide-react";
 import { Link } from "wouter";
+import { useAdmin } from "@/contexts/admin-context";
 import type { ClubEvent, InsertClubEvent } from "@shared/schema";
 
 const eventSchema = z.object({
@@ -239,10 +240,13 @@ function EventFormDialog({
 }
 
 export default function Schedule() {
+  const { isAdmin } = useAdmin();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<ClubEvent | undefined>(undefined);
+  const [viewingEvent, setViewingEvent] = useState<ClubEvent | undefined>(undefined);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const year = currentDate.getFullYear();
@@ -324,10 +328,12 @@ export default function Schedule() {
               <p className="text-sm text-muted-foreground">정기모임 및 주요 행사를 확인합니다</p>
             </div>
           </div>
-          <Button onClick={handleAddEvent} data-testid="button-new-event">
-            <Plus className="h-4 w-4 mr-2" />
-            일정 추가
-          </Button>
+          {isAdmin && (
+            <Button onClick={handleAddEvent} data-testid="button-new-event">
+              <Plus className="h-4 w-4 mr-2" />
+              일정 추가
+            </Button>
+          )}
         </div>
 
         <Card>
@@ -426,14 +432,29 @@ export default function Schedule() {
                 </Card>
               ) : (
                 (selectedDate ? getEventsForDate(selectedDate) : upcomingEvents).map((event) => (
-                  <Card key={event.id} className="hover-elevate">
+                  <Card 
+                    key={event.id} 
+                    className="hover-elevate cursor-pointer"
+                    onClick={() => {
+                      setViewingEvent(event);
+                      setViewDialogOpen(true);
+                    }}
+                  >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium" data-testid={`text-event-title-${event.id}`}>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setViewingEvent(event);
+                                setViewDialogOpen(true);
+                              }}
+                              className="font-medium hover:text-primary transition-colors text-left"
+                              data-testid={`text-event-title-${event.id}`}
+                            >
                               {event.title}
-                            </span>
+                            </button>
                             {!selectedDate && (
                               <span className="text-sm text-muted-foreground">
                                 {event.date}
@@ -452,23 +473,27 @@ export default function Schedule() {
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEditEvent(event)}
-                            data-testid={`button-edit-event-${event.id}`}
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteEvent(event.id)}
-                            data-testid={`button-delete-event-${event.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          {isAdmin && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditEvent(event)}
+                                data-testid={`button-edit-event-${event.id}`}
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteEvent(event.id)}
+                                data-testid={`button-delete-event-${event.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </CardContent>
@@ -485,6 +510,63 @@ export default function Schedule() {
           onOpenChange={setEventDialogOpen}
           selectedDate={selectedDate || undefined}
         />
+
+        {/* 일정 상세 정보 다이얼로그 */}
+        <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>일정 상세 정보</DialogTitle>
+            </DialogHeader>
+            {viewingEvent && (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">일정명</p>
+                  <p className="text-base font-semibold">{viewingEvent.title}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">날짜</p>
+                    <p className="text-base">{viewingEvent.date}</p>
+                  </div>
+                  {viewingEvent.time && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground mb-1">시간</p>
+                      <p className="text-base flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {viewingEvent.time}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {viewingEvent.description && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">설명</p>
+                    <p className="text-base whitespace-pre-wrap">{viewingEvent.description}</p>
+                  </div>
+                )}
+                <div className="flex justify-end gap-2 pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => setViewDialogOpen(false)}
+                  >
+                    닫기
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      onClick={() => {
+                        setViewDialogOpen(false);
+                        handleEditEvent(viewingEvent);
+                      }}
+                    >
+                      <Edit2 className="h-4 w-4 mr-2" />
+                      수정
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

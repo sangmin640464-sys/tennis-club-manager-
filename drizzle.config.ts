@@ -1,14 +1,3 @@
-import { defineConfig } from "drizzle-kit";
-
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL, ensure the database is provisioned");
-}
-
-export default defineConfig({
-  out: "./migrations",
-  schema: "./shared/schema.ts",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
-});
+// JSON 파일 기반 저장소를 사용하므로 drizzle-kit 설정이 필요 없습니다
+// 이 파일은 유지하되 사용하지 않습니다
+export default {};

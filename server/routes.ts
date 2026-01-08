@@ -47,6 +47,31 @@ export async function registerRoutes(
         return res.status(400).json({ error: result.error.errors });
       }
       const member = await storage.createMember(result.data);
+      
+      // 완납 상태로 회원이 추가된 경우 회비 자동 생성
+      const statusAmountMap: Record<string, number> = {
+        "1년 완납(33만원)": 330000,
+        "1년 완납(55만원)": 550000,
+        "1년 완납(부부)": 550000,
+        "1년 완납(지원)": 0,
+      };
+      
+      if (member.status && statusAmountMap[member.status] !== undefined) {
+        const amount = statusAmountMap[member.status];
+        if (amount > 0) {
+          await storage.createPayment({
+            memberId: member.id,
+            amount: amount,
+            flow: "income",
+            category: "월회비",
+            type: "membership",
+            status: "paid",
+            date: new Date().toISOString().split("T")[0],
+            description: `${member.name} ${member.status}`,
+          });
+        }
+      }
+      
       res.status(201).json(member);
     } catch (error) {
       res.status(500).json({ error: "Failed to create member" });
@@ -59,10 +84,67 @@ export async function registerRoutes(
       if (!result.success) {
         return res.status(400).json({ error: result.error.errors });
       }
+      
+      // 기존 회원 정보 가져오기
+      const existingMember = await storage.getMember(req.params.id);
+      if (!existingMember) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+      
+      // 회원 정보 업데이트
       const member = await storage.updateMember(req.params.id, result.data);
       if (!member) {
         return res.status(404).json({ error: "Member not found" });
       }
+      
+      // 납입 상태 변경 시 회비 자동 생성
+      const originalUnpaidAmount = (existingMember as any).unpaidAmount || 0;
+      const newUnpaidAmount = (result.data as any).unpaidAmount || 0;
+      const originalStatus = (existingMember as any).status;
+      const newStatus = (result.data as any).status;
+      
+      // 미납금이 감소했거나 완납 상태로 변경된 경우
+      if (newUnpaidAmount < originalUnpaidAmount && newUnpaidAmount === 0) {
+        // 미납금이 0이 되었을 때 납입 기록 생성
+        const paidAmount = originalUnpaidAmount;
+        if (paidAmount > 0) {
+          await storage.createPayment({
+            memberId: member.id,
+            amount: paidAmount,
+            flow: "income",
+            category: "월회비",
+            type: "membership",
+            status: "paid",
+            date: new Date().toISOString().split("T")[0],
+            description: `${member.name} 미납금 납입`,
+          });
+        }
+      }
+      
+      // 완납 상태로 변경된 경우 (1년 완납 등)
+      const statusAmountMap: Record<string, number> = {
+        "1년 완납(33만원)": 330000,
+        "1년 완납(55만원)": 550000,
+        "1년 완납(부부)": 550000,
+        "1년 완납(지원)": 0,
+      };
+      
+      if (originalStatus !== newStatus && statusAmountMap[newStatus] !== undefined) {
+        const amount = statusAmountMap[newStatus];
+        if (amount > 0) {
+          await storage.createPayment({
+            memberId: member.id,
+            amount: amount,
+            flow: "income",
+            category: "월회비",
+            type: "membership",
+            status: "paid",
+            date: new Date().toISOString().split("T")[0],
+            description: `${member.name} ${newStatus}`,
+          });
+        }
+      }
+      
       res.json(member);
     } catch (error) {
       res.status(500).json({ error: "Failed to update member" });
@@ -298,6 +380,54 @@ export async function registerRoutes(
       res.json({ success: true, results });
     } catch (error) {
       res.status(500).json({ error: "Batch save failed" });
+    }
+  });
+
+  app.post("/api/admin/import-members", async (req, res) => {
+    try {
+      const { members } = req.body;
+      if (!Array.isArray(members)) {
+        return res.status(400).json({ error: "members must be an array" });
+      }
+
+      const results: { success: boolean; id?: string; name?: string; error?: string }[] = [];
+      let successCount = 0;
+
+      for (const memberData of members) {
+        try {
+          // id가 있으면 제거 (새로 생성)
+          const { id, ...memberWithoutId } = memberData;
+          const validation = insertMemberSchema.safeParse(memberWithoutId);
+          
+          if (!validation.success) {
+            results.push({ 
+              success: false, 
+              name: memberData.name || "Unknown", 
+              error: "Validation failed" 
+            });
+            continue;
+          }
+
+          const newMember = await storage.createMember(validation.data);
+          results.push({ success: true, id: newMember.id, name: newMember.name });
+          successCount++;
+        } catch (error: any) {
+          results.push({ 
+            success: false, 
+            name: memberData.name || "Unknown", 
+            error: error.message || "Failed to create member" 
+          });
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        count: successCount, 
+        total: members.length,
+        results 
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to import members" });
     }
   });
 

@@ -19,7 +19,7 @@ const menuItems = [
     gradient: "from-blue-500 to-blue-600",
   },
   {
-    title: "회비 관리",
+    title: "예산 관리",
     description: "수입/지출 관리",
     icon: Wallet,
     href: "/payments",

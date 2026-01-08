@@ -1,5 +1,5 @@
-import { eq, and } from "drizzle-orm";
 import { db } from "./db";
+import { randomUUID } from "crypto";
 import {
   type User,
   type InsertUser,
@@ -24,17 +24,6 @@ import {
   type MeetingEntry,
   type InsertMeetingEntry,
   type BackupData,
-  users,
-  members,
-  courts,
-  bookings,
-  payments,
-  clubSettings,
-  clubEvents,
-  tournaments,
-  tournamentEntries,
-  monthlyMeetings,
-  meetingEntries,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -107,286 +96,304 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.id, id));
-    return result[0];
+    const users = await db.users.select();
+    return users.find(u => u.id === id);
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.username, username));
-    return result[0];
+    const users = await db.users.select();
+    return users.find(u => u.username === username);
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(insertUser).returning();
-    return result[0];
+    const id = randomUUID();
+    const user: User = { ...insertUser, id } as User;
+    await db.users.insert(user);
+    return user;
   }
 
   async getMembers(): Promise<Member[]> {
-    return await db.select().from(members);
+    return await db.members.select();
   }
 
   async getMember(id: string): Promise<Member | undefined> {
-    const result = await db.select().from(members).where(eq(members.id, id));
-    return result[0];
+    const members = await db.members.select();
+    return members.find(m => m.id === id);
   }
 
   async createMember(insertMember: InsertMember): Promise<Member> {
-    const result = await db.insert(members).values(insertMember).returning();
-    return result[0];
+    const id = randomUUID();
+    const member: Member = { ...insertMember, id } as Member;
+    await db.members.insert(member);
+    return member;
   }
 
   async updateMember(id: string, insertMember: InsertMember): Promise<Member | undefined> {
-    const result = await db.update(members).set(insertMember).where(eq(members.id, id)).returning();
+    const result = await db.members.update(id, insertMember);
     return result[0];
   }
 
   async deleteMember(id: string): Promise<boolean> {
-    const result = await db.delete(members).where(eq(members.id, id)).returning();
+    const result = await db.members.delete(id);
     return result.length > 0;
   }
 
   async getCourts(): Promise<Court[]> {
-    return await db.select().from(courts);
+    return await db.courts.select();
   }
 
   async getCourt(id: string): Promise<Court | undefined> {
-    const result = await db.select().from(courts).where(eq(courts.id, id));
-    return result[0];
+    const courts = await db.courts.select();
+    return courts.find(c => c.id === id);
   }
 
   async createCourt(insertCourt: InsertCourt): Promise<Court> {
-    const result = await db.insert(courts).values(insertCourt).returning();
-    return result[0];
+    const id = randomUUID();
+    const court: Court = { ...insertCourt, id } as Court;
+    await db.courts.insert(court);
+    return court;
   }
 
   async updateCourt(id: string, insertCourt: InsertCourt): Promise<Court | undefined> {
-    const result = await db.update(courts).set(insertCourt).where(eq(courts.id, id)).returning();
+    const result = await db.courts.update(id, insertCourt);
     return result[0];
   }
 
   async deleteCourt(id: string): Promise<boolean> {
-    const result = await db.delete(courts).where(eq(courts.id, id)).returning();
+    const result = await db.courts.delete(id);
     return result.length > 0;
   }
 
   async getBookings(): Promise<Booking[]> {
-    return await db.select().from(bookings);
+    return await db.bookings.select();
   }
 
   async getBooking(id: string): Promise<Booking | undefined> {
-    const result = await db.select().from(bookings).where(eq(bookings.id, id));
-    return result[0];
+    const bookings = await db.bookings.select();
+    return bookings.find(b => b.id === id);
   }
 
   async createBooking(insertBooking: InsertBooking): Promise<Booking> {
-    const result = await db.insert(bookings).values(insertBooking).returning();
-    return result[0];
+    const id = randomUUID();
+    const booking: Booking = { ...insertBooking, id } as Booking;
+    await db.bookings.insert(booking);
+    return booking;
   }
 
   async updateBooking(id: string, insertBooking: InsertBooking): Promise<Booking | undefined> {
-    const result = await db.update(bookings).set(insertBooking).where(eq(bookings.id, id)).returning();
+    const result = await db.bookings.update(id, insertBooking);
     return result[0];
   }
 
   async deleteBooking(id: string): Promise<boolean> {
-    const result = await db.delete(bookings).where(eq(bookings.id, id)).returning();
+    const result = await db.bookings.delete(id);
     return result.length > 0;
   }
 
   async getPayments(): Promise<Payment[]> {
-    return await db.select().from(payments);
+    return await db.payments.select();
   }
 
   async getPayment(id: string): Promise<Payment | undefined> {
-    const result = await db.select().from(payments).where(eq(payments.id, id));
-    return result[0];
+    const payments = await db.payments.select();
+    return payments.find(p => p.id === id);
   }
 
   async createPayment(insertPayment: InsertPayment): Promise<Payment> {
-    const result = await db.insert(payments).values(insertPayment).returning();
-    return result[0];
+    const id = randomUUID();
+    const payment: Payment = { ...insertPayment, id } as Payment;
+    await db.payments.insert(payment);
+    return payment;
   }
 
   async updatePayment(id: string, insertPayment: InsertPayment): Promise<Payment | undefined> {
-    const result = await db.update(payments).set(insertPayment).where(eq(payments.id, id)).returning();
+    const result = await db.payments.update(id, insertPayment);
     return result[0];
   }
 
   async deletePayment(id: string): Promise<boolean> {
-    const result = await db.delete(payments).where(eq(payments.id, id)).returning();
+    const result = await db.payments.delete(id);
     return result.length > 0;
   }
 
   async getSettings(): Promise<ClubSettings | undefined> {
-    const result = await db.select().from(clubSettings);
-    return result[0];
+    const settings = await db.clubSettings.select();
+    return settings[0];
   }
 
   async updateSettings(insertSettings: InsertClubSettings): Promise<ClubSettings> {
     const existing = await this.getSettings();
     if (existing) {
-      const result = await db.update(clubSettings).set(insertSettings).where(eq(clubSettings.id, existing.id)).returning();
-      return result[0];
+      const result = await db.clubSettings.update(existing.id, insertSettings);
+      return result[0] || existing;
     } else {
-      const result = await db.insert(clubSettings).values(insertSettings).returning();
-      return result[0];
+      const id = randomUUID();
+      const settings: ClubSettings = { ...insertSettings, id } as ClubSettings;
+      await db.clubSettings.insert(settings);
+      return settings;
     }
   }
 
   async getClubEvents(): Promise<ClubEvent[]> {
-    return await db.select().from(clubEvents);
+    return await db.clubEvents.select();
   }
 
   async getClubEvent(id: string): Promise<ClubEvent | undefined> {
-    const result = await db.select().from(clubEvents).where(eq(clubEvents.id, id));
-    return result[0];
+    const events = await db.clubEvents.select();
+    return events.find(e => e.id === id);
   }
 
   async createClubEvent(insertEvent: InsertClubEvent): Promise<ClubEvent> {
-    const result = await db.insert(clubEvents).values(insertEvent).returning();
-    return result[0];
+    const id = randomUUID();
+    const event: ClubEvent = { ...insertEvent, id } as ClubEvent;
+    await db.clubEvents.insert(event);
+    return event;
   }
 
   async updateClubEvent(id: string, insertEvent: InsertClubEvent): Promise<ClubEvent | undefined> {
-    const result = await db.update(clubEvents).set(insertEvent).where(eq(clubEvents.id, id)).returning();
+    const result = await db.clubEvents.update(id, insertEvent);
     return result[0];
   }
 
   async deleteClubEvent(id: string): Promise<boolean> {
-    const result = await db.delete(clubEvents).where(eq(clubEvents.id, id)).returning();
+    const result = await db.clubEvents.delete(id);
     return result.length > 0;
   }
 
   async getTournaments(): Promise<Tournament[]> {
-    return await db.select().from(tournaments);
+    return await db.tournaments.select();
   }
 
   async getTournament(id: string): Promise<Tournament | undefined> {
-    const result = await db.select().from(tournaments).where(eq(tournaments.id, id));
-    return result[0];
+    const tournaments = await db.tournaments.select();
+    return tournaments.find(t => t.id === id);
   }
 
   async createTournament(insertTournament: InsertTournament): Promise<Tournament> {
-    const result = await db.insert(tournaments).values(insertTournament).returning();
-    return result[0];
+    const id = randomUUID();
+    const tournament: Tournament = { ...insertTournament, id } as Tournament;
+    await db.tournaments.insert(tournament);
+    return tournament;
   }
 
   async updateTournament(id: string, insertTournament: InsertTournament): Promise<Tournament | undefined> {
-    const result = await db.update(tournaments).set(insertTournament).where(eq(tournaments.id, id)).returning();
+    const result = await db.tournaments.update(id, insertTournament);
     return result[0];
   }
 
   async deleteTournament(id: string): Promise<boolean> {
-    const result = await db.delete(tournaments).where(eq(tournaments.id, id)).returning();
+    const result = await db.tournaments.delete(id);
     return result.length > 0;
   }
 
   async getTournamentEntries(tournamentId: string): Promise<TournamentEntry[]> {
-    return await db.select().from(tournamentEntries).where(eq(tournamentEntries.tournamentId, tournamentId));
+    const entries = await db.tournamentEntries.select();
+    return entries.filter(e => e.tournamentId === tournamentId);
   }
 
   async getTournamentEntry(id: string): Promise<TournamentEntry | undefined> {
-    const result = await db.select().from(tournamentEntries).where(eq(tournamentEntries.id, id));
-    return result[0];
+    const entries = await db.tournamentEntries.select();
+    return entries.find(e => e.id === id);
   }
 
   async createTournamentEntry(insertEntry: InsertTournamentEntry): Promise<TournamentEntry> {
-    const result = await db.insert(tournamentEntries).values(insertEntry).returning();
-    return result[0];
+    const id = randomUUID();
+    const entry: TournamentEntry = { ...insertEntry, id } as TournamentEntry;
+    await db.tournamentEntries.insert(entry);
+    return entry;
   }
 
   async updateTournamentEntry(id: string, insertEntry: InsertTournamentEntry): Promise<TournamentEntry | undefined> {
-    const result = await db.update(tournamentEntries).set(insertEntry).where(eq(tournamentEntries.id, id)).returning();
+    const result = await db.tournamentEntries.update(id, insertEntry);
     return result[0];
   }
 
   async deleteTournamentEntry(id: string): Promise<boolean> {
-    const result = await db.delete(tournamentEntries).where(eq(tournamentEntries.id, id)).returning();
+    const result = await db.tournamentEntries.delete(id);
     return result.length > 0;
   }
 
   async deleteTournamentEntriesByTournament(tournamentId: string): Promise<boolean> {
-    await db.delete(tournamentEntries).where(eq(tournamentEntries.tournamentId, tournamentId));
+    const entries = await db.tournamentEntries.select();
+    const filteredEntries = entries.filter(e => e.tournamentId === tournamentId);
+    for (const entry of filteredEntries) {
+      await db.tournamentEntries.delete(entry.id);
+    }
     return true;
   }
 
   async getMonthlyMeetings(): Promise<MonthlyMeeting[]> {
-    return await db.select().from(monthlyMeetings);
+    return await db.monthlyMeetings.select();
   }
 
   async getMonthlyMeeting(id: string): Promise<MonthlyMeeting | undefined> {
-    const result = await db.select().from(monthlyMeetings).where(eq(monthlyMeetings.id, id));
-    return result[0];
+    const meetings = await db.monthlyMeetings.select();
+    return meetings.find(m => m.id === id);
   }
 
   async getMonthlyMeetingByYearMonth(year: string, month: string): Promise<MonthlyMeeting | undefined> {
-    const result = await db.select().from(monthlyMeetings).where(
-      and(eq(monthlyMeetings.year, year), eq(monthlyMeetings.month, month))
-    );
-    return result[0];
+    const meetings = await db.monthlyMeetings.select();
+    return meetings.find(m => m.year === year && m.month === month);
   }
 
   async createMonthlyMeeting(insertMeeting: InsertMonthlyMeeting): Promise<MonthlyMeeting> {
-    const result = await db.insert(monthlyMeetings).values(insertMeeting).returning();
-    return result[0];
+    const id = randomUUID();
+    const meeting: MonthlyMeeting = { ...insertMeeting, id } as MonthlyMeeting;
+    await db.monthlyMeetings.insert(meeting);
+    return meeting;
   }
 
   async deleteMonthlyMeeting(id: string): Promise<boolean> {
-    const result = await db.delete(monthlyMeetings).where(eq(monthlyMeetings.id, id)).returning();
+    const result = await db.monthlyMeetings.delete(id);
     return result.length > 0;
   }
 
   async getMeetingEntries(meetingId: string): Promise<MeetingEntry[]> {
-    return await db.select().from(meetingEntries).where(eq(meetingEntries.meetingId, meetingId));
+    const entries = await db.meetingEntries.select();
+    return entries.filter(e => e.meetingId === meetingId);
   }
 
   async getMeetingEntry(id: string): Promise<MeetingEntry | undefined> {
-    const result = await db.select().from(meetingEntries).where(eq(meetingEntries.id, id));
-    return result[0];
+    const entries = await db.meetingEntries.select();
+    return entries.find(e => e.id === id);
   }
 
   async createMeetingEntry(insertEntry: InsertMeetingEntry): Promise<MeetingEntry> {
-    const result = await db.insert(meetingEntries).values(insertEntry).returning();
-    return result[0];
+    const id = randomUUID();
+    const entry: MeetingEntry = { ...insertEntry, id } as MeetingEntry;
+    await db.meetingEntries.insert(entry);
+    return entry;
   }
 
   async updateMeetingEntry(id: string, insertEntry: InsertMeetingEntry): Promise<MeetingEntry | undefined> {
-    const result = await db.update(meetingEntries).set(insertEntry).where(eq(meetingEntries.id, id)).returning();
+    const result = await db.meetingEntries.update(id, insertEntry);
     return result[0];
   }
 
   async deleteMeetingEntry(id: string): Promise<boolean> {
-    const result = await db.delete(meetingEntries).where(eq(meetingEntries.id, id)).returning();
+    const result = await db.meetingEntries.delete(id);
     return result.length > 0;
   }
 
   async deleteMeetingEntriesByMeeting(meetingId: string): Promise<boolean> {
-    await db.delete(meetingEntries).where(eq(meetingEntries.meetingId, meetingId));
+    const entries = await db.meetingEntries.select();
+    const filteredEntries = entries.filter(e => e.meetingId === meetingId);
+    for (const entry of filteredEntries) {
+      await db.meetingEntries.delete(entry.id);
+    }
     return true;
   }
 
   async exportBackup(): Promise<BackupData> {
-    const [
-      membersData,
-      paymentsData,
-      courtsData,
-      bookingsData,
-      settingsData,
-      tournamentsData,
-      entriesData,
-      meetingsData,
-      meetingEntriesData,
-    ] = await Promise.all([
-      db.select().from(members),
-      db.select().from(payments),
-      db.select().from(courts),
-      db.select().from(bookings),
-      db.select().from(clubSettings),
-      db.select().from(tournaments),
-      db.select().from(tournamentEntries),
-      db.select().from(monthlyMeetings),
-      db.select().from(meetingEntries),
-    ]);
+    const membersData = await db.members.select();
+    const paymentsData = await db.payments.select();
+    const courtsData = await db.courts.select();
+    const bookingsData = await db.bookings.select();
+    const settingsData = await db.clubSettings.select();
+    const tournamentsData = await db.tournaments.select();
+    const entriesData = await db.tournamentEntries.select();
+    const meetingsData = await db.monthlyMeetings.select();
+    const meetingEntriesData = await db.meetingEntries.select();
 
     return {
       version: "1.0",
@@ -404,45 +411,96 @@ export class DatabaseStorage implements IStorage {
   }
 
   async importBackup(data: BackupData): Promise<void> {
-    await db.transaction(async (tx) => {
-      await tx.delete(meetingEntries);
-      await tx.delete(monthlyMeetings);
-      await tx.delete(tournamentEntries);
-      await tx.delete(tournaments);
-      await tx.delete(bookings);
-      await tx.delete(payments);
-      await tx.delete(courts);
-      await tx.delete(members);
-      await tx.delete(clubSettings);
+    // 모든 데이터 삭제
+    const meetingEntries = await db.meetingEntries.select();
+    for (const e of meetingEntries) {
+      await db.meetingEntries.delete(e.id);
+    }
+    
+    const monthlyMeetings = await db.monthlyMeetings.select();
+    for (const m of monthlyMeetings) {
+      await db.monthlyMeetings.delete(m.id);
+    }
+    
+    const tournamentEntries = await db.tournamentEntries.select();
+    for (const e of tournamentEntries) {
+      await db.tournamentEntries.delete(e.id);
+    }
+    
+    const tournaments = await db.tournaments.select();
+    for (const t of tournaments) {
+      await db.tournaments.delete(t.id);
+    }
+    
+    const bookings = await db.bookings.select();
+    for (const b of bookings) {
+      await db.bookings.delete(b.id);
+    }
+    
+    const payments = await db.payments.select();
+    for (const p of payments) {
+      await db.payments.delete(p.id);
+    }
+    
+    const courts = await db.courts.select();
+    for (const c of courts) {
+      await db.courts.delete(c.id);
+    }
+    
+    const members = await db.members.select();
+    for (const m of members) {
+      await db.members.delete(m.id);
+    }
+    
+    const clubSettings = await db.clubSettings.select();
+    for (const s of clubSettings) {
+      await db.clubSettings.delete(s.id);
+    }
 
-      if (data.members.length > 0) {
-        await tx.insert(members).values(data.members);
+    // 새 데이터 삽입
+    if (data.members.length > 0) {
+      for (const m of data.members) {
+        await db.members.insert(m);
       }
-      if (data.payments.length > 0) {
-        await tx.insert(payments).values(data.payments);
+    }
+    if (data.payments.length > 0) {
+      for (const p of data.payments) {
+        await db.payments.insert(p);
       }
-      if (data.courts.length > 0) {
-        await tx.insert(courts).values(data.courts);
+    }
+    if (data.courts.length > 0) {
+      for (const c of data.courts) {
+        await db.courts.insert(c);
       }
-      if (data.bookings.length > 0) {
-        await tx.insert(bookings).values(data.bookings);
+    }
+    if (data.bookings.length > 0) {
+      for (const b of data.bookings) {
+        await db.bookings.insert(b);
       }
-      if (data.clubSettings) {
-        await tx.insert(clubSettings).values(data.clubSettings);
+    }
+    if (data.clubSettings) {
+      await db.clubSettings.insert(data.clubSettings);
+    }
+    if (data.tournaments.length > 0) {
+      for (const t of data.tournaments) {
+        await db.tournaments.insert(t);
       }
-      if (data.tournaments.length > 0) {
-        await tx.insert(tournaments).values(data.tournaments);
+    }
+    if (data.tournamentEntries.length > 0) {
+      for (const e of data.tournamentEntries) {
+        await db.tournamentEntries.insert(e);
       }
-      if (data.tournamentEntries.length > 0) {
-        await tx.insert(tournamentEntries).values(data.tournamentEntries);
+    }
+    if (data.monthlyMeetings.length > 0) {
+      for (const m of data.monthlyMeetings) {
+        await db.monthlyMeetings.insert(m);
       }
-      if (data.monthlyMeetings.length > 0) {
-        await tx.insert(monthlyMeetings).values(data.monthlyMeetings);
+    }
+    if (data.meetingEntries.length > 0) {
+      for (const e of data.meetingEntries) {
+        await db.meetingEntries.insert(e);
       }
-      if (data.meetingEntries.length > 0) {
-        await tx.insert(meetingEntries).values(data.meetingEntries);
-      }
-    });
+    }
   }
 }
 

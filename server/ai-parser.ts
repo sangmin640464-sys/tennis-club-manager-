@@ -1,9 +1,25 @@
-import OpenAI from "openai";
+// AI 파서 기능은 로컬 환경에서는 비활성화됩니다
+// OpenAI API 키가 설정되어 있지 않으면 기본값을 반환합니다
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+let openai: any = null;
+let openaiInitialized = false;
+
+async function initializeOpenAI() {
+  if (openaiInitialized) return;
+  openaiInitialized = true;
+  
+  try {
+    if (process.env.AI_INTEGRATIONS_OPENAI_API_KEY && process.env.AI_INTEGRATIONS_OPENAI_BASE_URL) {
+      const OpenAI = (await import("openai")).default;
+      openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+    }
+  } catch (error) {
+    console.warn("OpenAI client not available. AI parsing features will be disabled.");
+  }
+}
 
 export interface ParsedTransaction {
   date: string;
@@ -15,6 +31,20 @@ export interface ParsedTransaction {
 }
 
 export async function parseReceiptImage(base64Image: string): Promise<ParsedTransaction> {
+  await initializeOpenAI();
+  
+  if (!openai) {
+    // AI 파서가 비활성화된 경우 기본값 반환
+    return {
+      date: new Date().toISOString().split("T")[0],
+      amount: 0,
+      vendor: "알수없음",
+      description: "영수증 (AI 파서 비활성화)",
+      flow: "expense",
+      category: "기타지출"
+    };
+  }
+
   const response = await openai.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
@@ -73,6 +103,20 @@ Respond ONLY with valid JSON, no markdown or explanation.`
 }
 
 export async function parsePaymentText(text: string): Promise<ParsedTransaction> {
+  await initializeOpenAI();
+  
+  if (!openai) {
+    // AI 파서가 비활성화된 경우 기본값 반환
+    return {
+      date: new Date().toISOString().split("T")[0],
+      amount: 0,
+      vendor: "",
+      description: text.slice(0, 50) || "결제내역 (AI 파서 비활성화)",
+      flow: "expense",
+      category: "기타지출"
+    };
+  }
+
   const response = await openai.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [

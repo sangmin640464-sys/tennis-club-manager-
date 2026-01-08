@@ -151,10 +151,20 @@ function MemberFormDialog({
     mutationFn: async (data: InsertMember) => {
       return apiRequest("POST", "/api/members", data);
     },
-    onSuccess: () => {
+    onSuccess: (_, data) => {
       onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ["/api/members"] });
-      toast({ title: "회원이 추가되었습니다" });
+      
+      // 완납 상태로 회원이 추가된 경우 회비 목록도 새로고침
+      if (data.status && STATUS_AMOUNT_MAP[data.status] !== undefined) {
+        queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+        toast({ 
+          title: "회원이 추가되었습니다", 
+          description: "회비 관리에 자동으로 반영되었습니다." 
+        });
+      } else {
+        toast({ title: "회원이 추가되었습니다" });
+      }
     },
     onError: () => {
       toast({ title: "회원 추가에 실패했습니다", variant: "destructive" });
@@ -383,6 +393,8 @@ export default function Members() {
   const [sortMode, setSortMode] = useState<SortMode>("name");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | undefined>();
+  const [viewingMember, setViewingMember] = useState<Member | undefined>();
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: members = [], isLoading } = useQuery<Member[]>({
@@ -395,8 +407,27 @@ export default function Members() {
       if (!existingMember) throw new Error("Member not found");
       return apiRequest("PATCH", `/api/members/${id}`, { ...existingMember, ...data });
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      
+      // 납입 관련 변경 시 회비 목록도 새로고침
+      const existingMember = members.find((m) => m.id === variables.id);
+      if (existingMember) {
+        const originalUnpaid = existingMember.unpaidAmount || 0;
+        const newUnpaid = variables.data.unpaidAmount !== undefined ? variables.data.unpaidAmount : originalUnpaid;
+        const originalStatus = existingMember.status;
+        const newStatus = variables.data.status || originalStatus;
+        
+        // 미납금이 0이 되었거나 완납 상태로 변경된 경우 회비 목록 새로고침
+        if ((newUnpaid === 0 && originalUnpaid > 0) || 
+            (newStatus !== originalStatus && STATUS_AMOUNT_MAP[newStatus] !== undefined)) {
+          queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+          toast({ 
+            title: "회비 관리에 자동으로 반영되었습니다", 
+            description: "회비 관리 페이지에서 확인할 수 있습니다." 
+          });
+        }
+      }
     },
     onError: () => {
       toast({ title: "수정에 실패했습니다", variant: "destructive" });
@@ -419,6 +450,11 @@ export default function Members() {
   const handleEditMember = (member: Member) => {
     setEditingMember(member);
     setDialogOpen(true);
+  };
+
+  const handleViewMember = (member: Member) => {
+    setViewingMember(member);
+    setViewDialogOpen(true);
   };
 
   const handleDeleteMember = (member: Member) => {
@@ -733,7 +769,12 @@ export default function Members() {
                         className="h-4 w-4"
                       />
                       <span className="text-xs text-muted-foreground w-5 text-center">{index + 1}</span>
-                      <span className="font-medium text-sm w-14 truncate">{member.name}</span>
+                      <button
+                        onClick={() => handleViewMember(member)}
+                        className="font-medium text-sm w-14 truncate text-left hover:text-primary transition-colors cursor-pointer"
+                      >
+                        {member.name}
+                      </button>
                       <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px] px-1.5 py-0">
                         {member.role}
                       </Badge>
@@ -820,7 +861,14 @@ export default function Members() {
                           <TableCell className="text-center font-medium">
                             {index + 1}
                           </TableCell>
-                          <TableCell className="font-medium">{member.name}</TableCell>
+                          <TableCell>
+                            <button
+                              onClick={() => handleViewMember(member)}
+                              className="font-medium hover:text-primary transition-colors cursor-pointer text-left"
+                            >
+                              {member.name}
+                            </button>
+                          </TableCell>
                           <TableCell>
                             <Badge variant={getRoleBadgeVariant(member.role)}>
                               {member.role}
@@ -924,6 +972,92 @@ export default function Members() {
           open={dialogOpen}
           onOpenChange={handleDialogClose}
         />
+
+        {/* 회원 상세 정보 다이얼로그 */}
+        <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>회원 정보</DialogTitle>
+            </DialogHeader>
+            {viewingMember && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">이름</p>
+                    <p className="text-base font-semibold">{viewingMember.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">직책</p>
+                    <Badge variant={getRoleBadgeVariant(viewingMember.role)}>
+                      {viewingMember.role}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">연락처</p>
+                    <p className="text-base">{viewingMember.phone}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">출생년도</p>
+                    <p className="text-base">{viewingMember.birthYear}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">포인트</p>
+                    <p className="text-base font-semibold text-primary">{viewingMember.points}p</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">납부 방식</p>
+                    <p className="text-base">{viewingMember.paymentMethod}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">미납금</p>
+                    <p className="text-base font-semibold text-primary">
+                      {formatCurrency(viewingMember.unpaidAmount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">상태</p>
+                    <Badge 
+                      variant={viewingMember.status.includes("완납") ? "secondary" : "outline"}
+                    >
+                      {viewingMember.status}
+                    </Badge>
+                  </div>
+                </div>
+                {viewingMember.meetingGroup && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">모임 그룹</p>
+                    <p className="text-base">{viewingMember.meetingGroup}</p>
+                  </div>
+                )}
+                <div className="flex justify-end gap-2 pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => setViewDialogOpen(false)}
+                  >
+                    닫기
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      onClick={() => {
+                        setViewDialogOpen(false);
+                        handleEditMember(viewingMember);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4 mr-2" />
+                      수정
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

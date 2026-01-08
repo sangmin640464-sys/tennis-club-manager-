@@ -11,6 +11,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -31,6 +37,7 @@ import {
   Search,
   FileText,
   Printer,
+  Pencil,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useAdmin } from "@/contexts/admin-context";
@@ -74,6 +81,10 @@ export default function Payments() {
   const [filterMonth, setFilterMonth] = useState("all");
   const [showAuditReport, setShowAuditReport] = useState(false);
   const [auditYear, setAuditYear] = useState(new Date().getFullYear().toString());
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [viewingPayment, setViewingPayment] = useState<Payment | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
 
   const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
@@ -101,6 +112,22 @@ export default function Payments() {
     },
   });
 
+  const updatePayment = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: InsertPayment }) => {
+      return apiRequest("PATCH", `/api/payments/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      toast({ title: "수정되었습니다" });
+      setIsEditDialogOpen(false);
+      setEditingPayment(null);
+      resetEditForm();
+    },
+    onError: () => {
+      toast({ title: "수정에 실패했습니다", variant: "destructive" });
+    },
+  });
+
   const deletePayment = useMutation({
     mutationFn: async (id: string) => {
       return apiRequest("DELETE", `/api/payments/${id}`);
@@ -120,6 +147,47 @@ export default function Payments() {
     setMemberId("");
     setPaymentText("");
     setReceiptPreview(null);
+    setFlow("income");
+    setCategory("월회비");
+    setDate(new Date().toISOString().split("T")[0]);
+  };
+
+  const resetEditForm = () => {
+    setEditingPayment(null);
+  };
+
+  const handleEdit = (payment: Payment) => {
+    setEditingPayment(payment);
+    // 수정 폼에 현재 값 설정
+    setDate(payment.date);
+    setAmount(String(payment.amount));
+    setFlow(payment.flow);
+    setCategory(payment.category);
+    setMemberId(payment.memberId || "none");
+    setDescription(payment.description || "");
+    setIsEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = () => {
+    if (!editingPayment) return;
+    if (!amount || Number(amount) <= 0) {
+      toast({ title: "금액을 입력해주세요", variant: "destructive" });
+      return;
+    }
+
+    updatePayment.mutate({
+      id: editingPayment.id,
+      data: {
+        memberId: memberId && memberId !== "none" ? memberId : null,
+        amount: Number(amount),
+        flow,
+        category,
+        type: "membership",
+        status: "paid",
+        date,
+        description: description || null,
+      },
+    });
   };
 
   const applyParsedData = (parsed: ParsedTransaction) => {
@@ -861,8 +929,12 @@ export default function Payments() {
                         {monthPayments.map((payment) => (
                           <div
                             key={payment.id}
-                            className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                            className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
                             data-testid={`row-payment-${payment.id}`}
+                            onClick={() => {
+                              setViewingPayment(payment);
+                              setViewDialogOpen(true);
+                            }}
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                               <div className={`p-2 rounded-full ${payment.flow === "income" ? "bg-primary/10" : "bg-destructive/10"}`}>
@@ -884,20 +956,31 @@ export default function Payments() {
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                               <span className={`font-semibold ${payment.flow === "income" ? "text-primary" : "text-destructive"}`}>
                                 {payment.flow === "income" ? "+" : "-"}{formatCurrency(payment.amount)}
                               </span>
                               {isAdmin && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => handleDelete(payment.id)}
-                                  data-testid={`button-delete-${payment.id}`}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleEdit(payment)}
+                                    data-testid={`button-edit-${payment.id}`}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleDelete(payment.id)}
+                                    data-testid={`button-delete-${payment.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </>
                               )}
                             </div>
                           </div>
@@ -911,6 +994,202 @@ export default function Payments() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 상세 정보 다이얼로그 */}
+      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>거래 내역 상세 정보</DialogTitle>
+          </DialogHeader>
+          {viewingPayment && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">날짜</p>
+                  <p className="text-base font-semibold">{viewingPayment.date}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">구분</p>
+                  <Badge variant={viewingPayment.flow === "income" ? "default" : "destructive"}>
+                    {viewingPayment.flow === "income" ? "수입" : "지출"}
+                  </Badge>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">분류</p>
+                  <p className="text-base font-semibold">{viewingPayment.category}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">금액</p>
+                  <p className={`text-lg font-bold ${viewingPayment.flow === "income" ? "text-primary" : "text-destructive"}`}>
+                    {viewingPayment.flow === "income" ? "+" : "-"}{formatCurrency(viewingPayment.amount)}
+                  </p>
+                </div>
+              </div>
+              {viewingPayment.memberId && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">회원</p>
+                  <p className="text-base">{getMemberName(viewingPayment.memberId)}</p>
+                </div>
+              )}
+              {viewingPayment.description && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">내용</p>
+                  <p className="text-base whitespace-pre-wrap">{viewingPayment.description}</p>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">유형</p>
+                  <p className="text-base">{viewingPayment.type || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">상태</p>
+                  <Badge variant={viewingPayment.status === "paid" ? "secondary" : "outline"}>
+                    {viewingPayment.status || "-"}
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button
+                  variant="outline"
+                  onClick={() => setViewDialogOpen(false)}
+                >
+                  닫기
+                </Button>
+                {isAdmin && (
+                  <Button
+                    onClick={() => {
+                      setViewDialogOpen(false);
+                      handleEdit(viewingPayment);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4 mr-2" />
+                    수정
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 수정 다이얼로그 */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>거래 내역 수정</DialogTitle>
+          </DialogHeader>
+          {editingPayment && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1 block">날짜</label>
+                  <Input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1 block">구분</label>
+                  <Select
+                    value={flow}
+                    onValueChange={(v) => {
+                      setFlow(v as "income" | "expense");
+                      setCategory(CATEGORY_OPTIONS[v as "income" | "expense"][0]);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FLOW_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1 block">분류</label>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORY_OPTIONS[flow].map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground mb-1 block">금액</label>
+                  <Input
+                    type="number"
+                    placeholder="금액"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </div>
+                {flow === "income" && (
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-muted-foreground mb-1 block">회원 (선택)</label>
+                    <Select value={memberId} onValueChange={setMemberId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="회원 선택 (선택사항)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">선택 안함</SelectItem>
+                        {members.map((member) => (
+                          <SelectItem key={member.id} value={member.id}>
+                            {member.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <div className="sm:col-span-2">
+                  <label className="text-sm text-muted-foreground mb-1 block">내용</label>
+                  <Textarea
+                    placeholder="예: 홍길동 1~6월 회비"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="resize-none"
+                    rows={2}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditDialogOpen(false);
+                    setEditingPayment(null);
+                    resetEditForm();
+                  }}
+                  className="flex-1"
+                >
+                  취소
+                </Button>
+                <Button
+                  onClick={handleEditSubmit}
+                  disabled={updatePayment.isPending || !amount}
+                  className="flex-1"
+                >
+                  {updatePayment.isPending ? "수정 중..." : "수정하기"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

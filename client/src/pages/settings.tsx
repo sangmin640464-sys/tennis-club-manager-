@@ -31,6 +31,7 @@ export default function Settings() {
   const [confirmPw, setConfirmPw] = useState("");
   const [isBackingUp, setIsBackingUp] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const memberFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const restoreMutation = useMutation({
@@ -44,6 +45,20 @@ export default function Settings() {
     },
     onError: () => {
       toast({ title: "데이터 복구 중 오류가 발생했습니다", variant: "destructive" });
+    },
+  });
+
+  const memberImportMutation = useMutation({
+    mutationFn: async (members: any[]) => {
+      const res = await apiRequest("POST", "/api/admin/import-members", { members });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/members"] });
+      toast({ title: `${data.count || 0}명의 회원이 추가되었습니다` });
+    },
+    onError: () => {
+      toast({ title: "회원 추가 중 오류가 발생했습니다", variant: "destructive" });
     },
   });
 
@@ -78,6 +93,15 @@ export default function Settings() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // 파일 크기 확인 (100MB)
+    if (file.size > 100 * 1024 * 1024) {
+      toast({ title: "파일 크기가 100MB를 초과합니다", variant: "destructive" });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
@@ -96,6 +120,57 @@ export default function Settings() {
     reader.readAsText(file);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+  };
+
+  const handleMemberImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 파일 크기 확인 (50MB)
+    if (file.size > 50 * 1024 * 1024) {
+      toast({ title: "파일 크기가 50MB를 초과합니다", variant: "destructive" });
+      if (memberFileInputRef.current) {
+        memberFileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target?.result as string);
+        let members: any[] = [];
+        
+        // 백업 파일 형식인 경우
+        if (data.members && Array.isArray(data.members)) {
+          members = data.members;
+        }
+        // 직접 members 배열인 경우
+        else if (Array.isArray(data)) {
+          members = data;
+        }
+        else {
+          toast({ title: "유효하지 않은 파일 형식입니다. members 배열이 필요합니다.", variant: "destructive" });
+          return;
+        }
+
+        if (members.length === 0) {
+          toast({ title: "추가할 회원이 없습니다", variant: "destructive" });
+          return;
+        }
+
+        if (confirm(`${members.length}명의 회원을 추가하시겠습니까?`)) {
+          memberImportMutation.mutate(members);
+        }
+      } catch (error) {
+        console.error("파일 파싱 오류:", error);
+        toast({ title: "파일 읽기 오류가 발생했습니다", variant: "destructive" });
+      }
+    };
+    reader.readAsText(file);
+    if (memberFileInputRef.current) {
+      memberFileInputRef.current.value = "";
     }
   };
 
@@ -282,11 +357,46 @@ export default function Settings() {
         <Card>
           <CardContent className="p-4">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              회원 일괄 추가
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              JSON 파일로 회원을 일괄 추가할 수 있습니다. 파일 형식은 백업 파일의 members 배열과 동일합니다.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleMemberImport}
+                ref={memberFileInputRef}
+                className="hidden"
+                data-testid="input-member-file"
+              />
+              <Button
+                variant="outline"
+                onClick={() => memberFileInputRef.current?.click()}
+                disabled={memberImportMutation.isPending}
+                data-testid="button-member-import"
+              >
+                {memberImportMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4 mr-2" />
+                )}
+                회원 파일 추가
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
               <Database className="h-4 w-4" />
               데이터 백업/복구
             </h3>
             <p className="text-sm text-muted-foreground mb-4">
-              모든 회원, 결제, 단체전, 월례회 데이터를 JSON 파일로 백업하거나 복구할 수 있습니다.
+              모든 회원, 결제, 단체전, 월례회 데이터를 JSON 파일로 백업하거나 복구할 수 있습니다. (최대 100MB)
             </p>
             <div className="flex flex-wrap gap-3">
               <Button
