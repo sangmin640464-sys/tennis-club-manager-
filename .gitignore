@@ -58,3 +58,6 @@ Thumbs.db
 *.backup
 *.bak
 *.tmp
+
+# Replit local state (not needed for GitHub)
+.local/
