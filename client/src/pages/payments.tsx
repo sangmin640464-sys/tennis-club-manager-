@@ -67,6 +67,8 @@ export default function Payments() {
   const { toast } = useToast();
   const [flow, setFlow] = useState<"income" | "expense">("income");
   const [category, setCategory] = useState("월회비");
+  const [customCategory, setCustomCategory] = useState("");
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [description, setDescription] = useState("");
@@ -149,6 +151,8 @@ export default function Payments() {
     setReceiptPreview(null);
     setFlow("income");
     setCategory("월회비");
+    setCustomCategory("");
+    setIsCustomCategory(false);
     setDate(new Date().toISOString().split("T")[0]);
   };
 
@@ -162,7 +166,19 @@ export default function Payments() {
     setDate(payment.date);
     setAmount(String(payment.amount));
     setFlow(payment.flow);
-    setCategory(payment.category);
+    
+    // 현재 분류가 기본 목록에 있는지 확인
+    const isInDefaultCategories = CATEGORY_OPTIONS[payment.flow].includes(payment.category);
+    if (isInDefaultCategories) {
+      setCategory(payment.category);
+      setIsCustomCategory(false);
+      setCustomCategory("");
+    } else {
+      setIsCustomCategory(true);
+      setCustomCategory(payment.category);
+      setCategory(CATEGORY_OPTIONS[payment.flow][0]); // 기본값으로 설정
+    }
+    
     setMemberId(payment.memberId || "none");
     setDescription(payment.description || "");
     setIsEditDialogOpen(true);
@@ -175,13 +191,15 @@ export default function Payments() {
       return;
     }
 
+    const finalCategory = isCustomCategory && customCategory.trim() ? customCategory.trim() : category;
+
     updatePayment.mutate({
       id: editingPayment.id,
       data: {
         memberId: memberId && memberId !== "none" ? memberId : null,
         amount: Number(amount),
         flow,
-        category,
+        category: finalCategory,
         type: "membership",
         status: "paid",
         date,
@@ -224,11 +242,13 @@ export default function Payments() {
       return;
     }
 
+    const finalCategory = isCustomCategory && customCategory.trim() ? customCategory.trim() : category;
+    
     createPayment.mutate({
       memberId: memberId && memberId !== "none" ? memberId : null,
       amount: Number(amount),
       flow,
-      category,
+      category: finalCategory,
       type: "membership",
       status: "paid",
       date,
@@ -636,7 +656,7 @@ export default function Payments() {
             <CardContent className="p-4 sm:p-6">
               <div className="flex items-center gap-2 mb-4">
                 <BarChart3 className="h-5 w-5 text-muted-foreground" />
-                <h2 className="font-semibold">수입/지출 관리</h2>
+                <h2 className="font-semibold">수입/지출 추가 (관리자 전용)</h2>
               </div>
 
               <Tabs defaultValue="manual" className="w-full">
@@ -719,7 +739,18 @@ export default function Payments() {
                   </div>
                   <div>
                     <label className="text-sm text-muted-foreground mb-1 block">분류</label>
-                    <Select value={category} onValueChange={setCategory}>
+                    <Select 
+                      value={isCustomCategory ? "custom" : category} 
+                      onValueChange={(value) => {
+                        if (value === "custom") {
+                          setIsCustomCategory(true);
+                          setCustomCategory("");
+                        } else {
+                          setIsCustomCategory(false);
+                          setCategory(value);
+                        }
+                      }}
+                    >
                       <SelectTrigger data-testid="select-category">
                         <SelectValue />
                       </SelectTrigger>
@@ -729,8 +760,18 @@ export default function Payments() {
                             {cat}
                           </SelectItem>
                         ))}
+                        <SelectItem value="custom">+ 직접 입력</SelectItem>
                       </SelectContent>
                     </Select>
+                    {isCustomCategory && (
+                      <Input
+                        placeholder="분류를 직접 입력하세요"
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        className="mt-2"
+                        data-testid="input-custom-category"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="text-sm text-muted-foreground mb-1 block">금액</label>
@@ -833,7 +874,7 @@ export default function Payments() {
                     {flow === "income" ? "수입" : "지출"}
                   </Badge>
                   <span>{date}</span>
-                  <span>{category}</span>
+                  <span>{isCustomCategory && customCategory.trim() ? customCategory.trim() : category}</span>
                   {amount && <span className="font-semibold">{formatCurrency(Number(amount))}</span>}
                 </div>
                 {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
@@ -1099,6 +1140,8 @@ export default function Payments() {
                     onValueChange={(v) => {
                       setFlow(v as "income" | "expense");
                       setCategory(CATEGORY_OPTIONS[v as "income" | "expense"][0]);
+                      setIsCustomCategory(false);
+                      setCustomCategory("");
                     }}
                   >
                     <SelectTrigger>
@@ -1115,7 +1158,18 @@ export default function Payments() {
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1 block">분류</label>
-                  <Select value={category} onValueChange={setCategory}>
+                  <Select 
+                    value={isCustomCategory ? "custom" : category} 
+                    onValueChange={(value) => {
+                      if (value === "custom") {
+                        setIsCustomCategory(true);
+                        setCustomCategory("");
+                      } else {
+                        setIsCustomCategory(false);
+                        setCategory(value);
+                      }
+                    }}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -1125,8 +1179,18 @@ export default function Payments() {
                           {cat}
                         </SelectItem>
                       ))}
+                      <SelectItem value="custom">+ 직접 입력</SelectItem>
                     </SelectContent>
                   </Select>
+                  {isCustomCategory && (
+                    <Input
+                      placeholder="분류를 직접 입력하세요"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      className="mt-2"
+                      data-testid="input-custom-category-edit"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1 block">금액</label>
