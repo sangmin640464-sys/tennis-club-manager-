@@ -27,7 +27,7 @@ export const members = sqliteTable("members", {
   paymentMethod: text("payment_method").notNull().default("자동이체"), // 1년완납, 자동이체, 미정, 지원
   unpaidAmount: integer("unpaid_amount").notNull().default(0),
   status: text("status").notNull().default("납입중"), // 납입중, 1년 완납(33만원), 1년 완납(55만원), 1년 완납(부부), 1년 완납(지원)
-  meetingGroup: text("meeting_group"), // A, B, C, D, E - permanent group assignment for monthly meetings
+  meetingGroup: text("meeting_group"), // A, B, C, D, E, F, G - permanent group assignment for monthly meetings
 });
 
 export const insertMemberSchema = createInsertSchema(members).omit({ id: true });

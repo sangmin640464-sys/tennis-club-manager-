@@ -266,9 +266,9 @@ export default function MonthlyMeetingPage() {
       {isLoading ? (
         <div className="space-y-4">
           <Skeleton className="h-12 w-full" />
-          <div className="grid grid-cols-5 gap-4">
-            {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-64 w-full" />
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+            {MEETING_GROUPS.map((group) => (
+              <Skeleton key={group} className="h-64 w-full" />
             ))}
           </div>
         </div>
@@ -412,7 +412,7 @@ export default function MonthlyMeetingPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-5 gap-4 print:gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 print:grid-cols-4 print:gap-2">
                   {MEETING_GROUPS.map((group) => {
                     const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
                     return (
