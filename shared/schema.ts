@@ -164,7 +164,7 @@ export type InsertMeetingEntry = z.infer<typeof insertMeetingEntrySchema>;
 export type MeetingEntry = typeof meetingEntries.$inferSelect;
 
 // Group constants for monthly meetings
-export const MEETING_GROUPS = ["A", "B", "C", "D", "E"] as const;
+export const MEETING_GROUPS = ["A", "B", "C", "D", "E", "F", "G"] as const;
 
 // Backup data type for export/import
 export interface BackupData {
