@@ -748,78 +748,80 @@ export default function Members() {
                     <Checkbox
                       checked={allSelected}
                       onCheckedChange={handleSelectAll}
-                      className="h-4 w-4"
+                      className="h-4 w-4 flex-shrink-0"
                       data-testid="checkbox-mobile-select-all"
                     />
                     <span className="text-xs font-medium text-muted-foreground">
                       전체 선택 ({selectedIds.size}/{sortedMembers.length})
                     </span>
                   </div>
-                  {sortedMembers.map((member, index) => (
-                    <div
-                      key={member.id}
-                      className="flex items-center gap-2 px-3 py-2"
-                      data-testid={`card-member-${member.id}`}
-                    >
-                      <Checkbox
-                        checked={selectedIds.has(member.id)}
-                        onCheckedChange={(checked) =>
-                          handleSelectOne(member.id, checked as boolean)
-                        }
-                        className="h-4 w-4"
-                      />
-                      <span className="text-xs text-muted-foreground w-5 text-center">{index + 1}</span>
-                      <button
-                        onClick={() => handleViewMember(member)}
-                        className="font-medium text-sm w-14 truncate text-left hover:text-primary transition-colors cursor-pointer"
+                  <div className="overflow-x-auto">
+                    {sortedMembers.map((member, index) => (
+                      <div
+                        key={member.id}
+                        className="flex items-center gap-2 px-3 py-2 min-w-max"
+                        data-testid={`card-member-${member.id}`}
                       >
-                        {member.name}
-                      </button>
-                      <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px] px-1.5 py-0">
-                        {member.role}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground truncate">{member.phone}</span>
-                      <span className="text-xs font-medium text-primary w-8 text-right">{member.points}p</span>
-                      <Badge 
-                        variant={member.status.includes("완납") ? "secondary" : "outline"}
-                        className="text-[10px] px-1.5 py-0"
-                      >
-                        {member.status}
-                      </Badge>
-                      <a href={`sms:${member.phone}`}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          data-testid={`button-mobile-sms-${member.id}`}
+                        <Checkbox
+                          checked={selectedIds.has(member.id)}
+                          onCheckedChange={(checked) =>
+                            handleSelectOne(member.id, checked as boolean)
+                          }
+                          className="h-4 w-4 flex-shrink-0"
+                        />
+                        <span className="text-xs text-muted-foreground w-6 text-center flex-shrink-0">{index + 1}</span>
+                        <button
+                          onClick={() => handleViewMember(member)}
+                          className="font-medium text-sm min-w-[60px] text-left hover:text-primary transition-colors cursor-pointer flex-shrink-0"
                         >
-                          <MessageSquare className="h-3 w-3 text-primary" />
-                        </Button>
-                      </a>
-                      {isAdmin && (
-                        <>
+                          {member.name}
+                        </button>
+                        <Badge variant={getRoleBadgeVariant(member.role)} className="text-[10px] px-1.5 py-0 flex-shrink-0 whitespace-nowrap">
+                          {member.role}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground min-w-[100px] flex-shrink-0">{member.phone}</span>
+                        <span className="text-xs font-medium text-primary w-10 text-right flex-shrink-0">{member.points}p</span>
+                        <Badge 
+                          variant={member.status.includes("완납") ? "secondary" : "outline"}
+                          className="text-[10px] px-1.5 py-0 flex-shrink-0 whitespace-nowrap"
+                        >
+                          {member.status}
+                        </Badge>
+                        <a href={`sms:${member.phone}`} className="flex-shrink-0">
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7"
-                            onClick={() => handleEditMember(member)}
-                            data-testid={`button-mobile-edit-${member.id}`}
+                            data-testid={`button-mobile-sms-${member.id}`}
                           >
-                            <Pencil className="h-3 w-3" />
+                            <MessageSquare className="h-3 w-3 text-primary" />
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => handleDeleteMember(member)}
-                            data-testid={`button-mobile-delete-${member.id}`}
-                          >
-                            <Trash2 className="h-3 w-3 text-destructive" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  ))}
+                        </a>
+                        {isAdmin && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 flex-shrink-0"
+                              onClick={() => handleEditMember(member)}
+                              data-testid={`button-mobile-edit-${member.id}`}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 flex-shrink-0"
+                              onClick={() => handleDeleteMember(member)}
+                              data-testid={`button-mobile-delete-${member.id}`}
+                            >
+                              <Trash2 className="h-3 w-3 text-destructive" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Desktop Table View */}

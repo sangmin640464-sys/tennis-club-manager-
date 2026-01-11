@@ -191,12 +191,146 @@ export default function MonthlyMeetingPage() {
     }
   };
 
+  const autoAssignGroupsMutation = useMutation({
+    mutationFn: async () => {
+      const unassigned = getUnassignedMembers();
+      if (unassigned.length === 0) {
+        throw new Error("배정할 회원이 없습니다");
+      }
+
+      // 조별 현재 인원 수 추적
+      const groupCounts = MEETING_GROUPS.map(group => ({
+        group,
+        count: getMembersByGroup(group).length
+      }));
+
+      // 회원들을 조에 균등하게 분배
+      const assignments = unassigned.map((member) => {
+        // 현재 가장 적은 인원을 가진 조 찾기
+        const sortedGroups = [...groupCounts].sort((a, b) => {
+          if (a.count !== b.count) return a.count - b.count;
+          // 인원이 같으면 알파벳 순서로
+          return a.group.localeCompare(b.group);
+        });
+        const targetGroup = sortedGroups[0];
+        targetGroup.count++;
+        return { memberId: member.id, group: targetGroup.group };
+      });
+
+      // 모든 배정을 순차적으로 실행
+      for (const assignment of assignments) {
+        const member = members.find(m => m.id === assignment.memberId);
+        if (member) {
+          await apiRequest("PATCH", `/api/members/${assignment.memberId}`, {
+            ...member,
+            meetingGroup: assignment.group,
+          });
+        }
+      }
+    },
+    onSuccess: () => {
+      refetchMembers();
+      toast({ title: "자동 조편성이 완료되었습니다" });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: error.message || "자동 조편성에 실패했습니다", 
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleAutoAssign = () => {
+    if (getUnassignedMembers().length === 0) {
+      toast({ 
+        title: "배정할 회원이 없습니다", 
+        variant: "destructive" 
+      });
+      return;
+    }
+    autoAssignGroupsMutation.mutate();
+  };
+
+  const handleSelectAllUnassigned = async (checked: boolean) => {
+    if (!meeting?.id) return;
+    
+    const unassigned = getUnassignedMembers();
+    
+    if (checked) {
+      // 전체 선택: 모든 미배정 회원을 참가자로 추가
+      const membersToAdd = unassigned.filter(member => {
+        const existingEntry = localEntries.find(e => e.memberId === member.id);
+        return !existingEntry;
+      });
+      
+      await Promise.all(
+        membersToAdd.map(member => 
+          createEntryMutation.mutateAsync({ memberId: member.id, meetingId: meeting.id })
+        )
+      );
+    } else {
+      // 전체 해제: 모든 미배정 회원의 참가를 취소
+      const entriesToDelete = unassigned
+        .map(member => localEntries.find(e => e.memberId === member.id))
+        .filter((entry): entry is MeetingEntry => entry !== undefined);
+      
+      await Promise.all(
+        entriesToDelete.map(entry => deleteEntryMutation.mutateAsync(entry.id))
+      );
+    }
+  };
+
+  const areAllUnassignedSelected = () => {
+    const unassigned = getUnassignedMembers();
+    if (unassigned.length === 0) return false;
+    return unassigned.every(member => isParticipating(member.id));
+  };
+
+  const areAllGroupMembersSelected = (group: string) => {
+    const groupMembers = getMembersByGroup(group);
+    if (groupMembers.length === 0) return false;
+    return groupMembers.every(member => isParticipating(member.id));
+  };
+
+  const handleSelectAllGroupMembers = async (group: string, checked: boolean) => {
+    if (!meeting?.id) return;
+    
+    const groupMembers = getMembersByGroup(group);
+    
+    if (checked) {
+      // 전체 선택: 조의 모든 회원을 참가자로 추가
+      const membersToAdd = groupMembers.filter(member => {
+        const existingEntry = localEntries.find(e => e.memberId === member.id);
+        return !existingEntry;
+      });
+      
+      await Promise.all(
+        membersToAdd.map(member => 
+          createEntryMutation.mutateAsync({ memberId: member.id, meetingId: meeting.id })
+        )
+      );
+    } else {
+      // 전체 해제: 조의 모든 회원의 참가를 취소
+      const entriesToDelete = groupMembers
+        .map(member => localEntries.find(e => e.memberId === member.id))
+        .filter((entry): entry is MeetingEntry => entry !== undefined);
+      
+      await Promise.all(
+        entriesToDelete.map(entry => deleteEntryMutation.mutateAsync(entry.id))
+      );
+    }
+  };
+
   const getMembersByGroup = (group: string) => {
-    return members.filter((m) => m.meetingGroup === group);
+    return members
+      .filter((m) => m.meetingGroup === group)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko')); // 가나다 순 정렬
   };
 
   const getUnassignedMembers = () => {
-    return members.filter((m) => !m.meetingGroup);
+    return members
+      .filter((m) => !m.meetingGroup)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko')); // 가나다 순 정렬
   };
 
   const isParticipating = (memberId: string) => {
@@ -266,8 +400,8 @@ export default function MonthlyMeetingPage() {
       {isLoading ? (
         <div className="space-y-4">
           <Skeleton className="h-12 w-full" />
-          <div className="grid grid-cols-5 gap-4">
-            {[...Array(5)].map((_, i) => (
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
+            {[...Array(6)].map((_, i) => (
               <Skeleton key={i} className="h-64 w-full" />
             ))}
           </div>
@@ -308,9 +442,18 @@ export default function MonthlyMeetingPage() {
                 {MEETING_GROUPS.map((group) => (
                   <Card key={group} className="min-h-[300px] w-[200px] flex-shrink-0">
                     <CardHeader className="py-3 px-3">
-                      <CardTitle className="text-center text-lg font-bold">
-                        {group}조 ({getMembersByGroup(group).length}명)
-                      </CardTitle>
+                      <div className="flex items-center justify-center gap-2">
+                        {isAdmin && getMembersByGroup(group).length > 0 && (
+                          <Checkbox
+                            checked={areAllGroupMembersSelected(group)}
+                            onCheckedChange={(checked) => handleSelectAllGroupMembers(group, !!checked)}
+                            data-testid={`checkbox-select-all-${group}`}
+                          />
+                        )}
+                        <CardTitle className="text-center text-lg font-bold">
+                          {group}조 ({getMembersByGroup(group).length}명)
+                        </CardTitle>
+                      </div>
                     </CardHeader>
                     <CardContent className="px-2 py-1">
                       <div className="space-y-1">
@@ -372,7 +515,29 @@ export default function MonthlyMeetingPage() {
 
             <Card className="mt-6">
               <CardHeader className="py-3">
-                <CardTitle className="text-sm font-medium">미배정 회원 ({getUnassignedMembers().length}명)</CardTitle>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {isAdmin && getUnassignedMembers().length > 0 && (
+                      <Checkbox
+                        checked={areAllUnassignedSelected()}
+                        onCheckedChange={(checked) => handleSelectAllUnassigned(!!checked)}
+                        data-testid="checkbox-select-all-unassigned"
+                      />
+                    )}
+                    <CardTitle className="text-sm font-medium">미배정 회원 ({getUnassignedMembers().length}명)</CardTitle>
+                  </div>
+                  {isAdmin && getUnassignedMembers().length > 0 && (
+                    <Button
+                      onClick={handleAutoAssign}
+                      disabled={autoAssignGroupsMutation.isPending}
+                      size="sm"
+                      variant="outline"
+                      data-testid="button-auto-assign"
+                    >
+                      {autoAssignGroupsMutation.isPending ? "배정 중..." : "자동 조편성"}
+                    </Button>
+                  )}
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
@@ -399,44 +564,64 @@ export default function MonthlyMeetingPage() {
           </TabsContent>
 
           <TabsContent value="print" className="mt-6">
+            <style>{`
+              @media print {
+                @page {
+                  margin: 15mm;
+                }
+                body {
+                  print-color-adjust: exact;
+                  -webkit-print-color-adjust: exact;
+                }
+                .print-container {
+                  page-break-inside: avoid;
+                }
+                .print-group-card {
+                  page-break-inside: avoid;
+                  break-inside: avoid;
+                }
+              }
+            `}</style>
             <div className="flex justify-end mb-4 print:hidden">
               <Button onClick={() => window.print()} data-testid="button-print">
                 <Printer className="h-4 w-4 mr-1" />
                 인쇄하기
               </Button>
             </div>
-            <Card className="print:shadow-none print:border-none">
-              <CardHeader className="py-3">
-                <CardTitle className="text-center text-lg">
+            <Card className="print:shadow-none print:border-none print-container">
+              <CardHeader className="py-3 print:py-4">
+                <CardTitle className="text-center text-lg print:text-xl print:font-bold">
                   {selectedYear}년 {parseInt(selectedMonth)}월 월례회 참가자 명단
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-5 gap-4 print:gap-2">
-                  {MEETING_GROUPS.map((group) => {
-                    const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
-                    return (
-                      <div key={group} className="border rounded-md p-3 print:p-2 print:border-gray-300">
-                        <h3 className="font-bold text-base mb-2 text-center border-b pb-2 print:text-sm">{group}조 ({participatingMembers.length}명)</h3>
-                        <div className="space-y-1">
-                          {participatingMembers.map((member, idx) => (
-                            <div key={member.id} className="flex items-center gap-1 text-sm py-0.5 print:text-xs" data-testid={`print-member-${member.id}`}>
-                              <span className="w-5 text-muted-foreground print:w-4">{idx + 1}.</span>
-                              <span>{member.name}</span>
-                            </div>
-                          ))}
-                          {participatingMembers.length === 0 && (
-                            <div className="text-center text-muted-foreground text-xs py-2">
-                              참가자 없음
-                            </div>
-                          )}
+              <CardContent className="print:p-4">
+                <div className="overflow-x-auto pb-4 print:overflow-visible">
+                  <div className="flex gap-3 min-w-max md:grid md:grid-cols-3 lg:grid-cols-6 md:min-w-0 print:grid print:grid-cols-3 print:gap-4">
+                    {MEETING_GROUPS.map((group) => {
+                      const participatingMembers = getMembersByGroup(group).filter(m => isParticipating(m.id));
+                      return (
+                        <div key={group} className="border rounded-md p-3 print:p-3 print:border-gray-400 print-group-card print:shadow-sm w-[200px] flex-shrink-0 md:w-auto print:w-auto">
+                          <h3 className="font-bold text-base mb-2 text-center border-b pb-2 print:text-base print:font-bold print:mb-3 print:pb-2">{group}조 ({participatingMembers.length}명)</h3>
+                          <div className="space-y-1 print:space-y-0.5">
+                            {participatingMembers.map((member, idx) => (
+                              <div key={member.id} className="flex items-center gap-1 text-sm py-0.5 print:text-sm print:py-1" data-testid={`print-member-${member.id}`}>
+                                <span className="w-5 text-muted-foreground print:w-5 print:font-medium">{idx + 1}.</span>
+                                <span className="print:font-medium">{member.name}</span>
+                              </div>
+                            ))}
+                            {participatingMembers.length === 0 && (
+                              <div className="text-center text-muted-foreground text-xs py-2 print:text-sm print:py-4">
+                                참가자 없음
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
                 {MEETING_GROUPS.every(g => getMembersByGroup(g).filter(m => isParticipating(m.id)).length === 0) && (
-                  <div className="text-center text-muted-foreground py-8">
+                  <div className="text-center text-muted-foreground py-8 print:py-12">
                     참가자가 없습니다. 조별 참가자 탭에서 참가자를 선택해주세요.
                   </div>
                 )}

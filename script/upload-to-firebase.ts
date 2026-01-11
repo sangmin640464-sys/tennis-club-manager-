@@ -17,42 +17,49 @@ function initializeFirebase() {
   }
   
   try {
-    try {
-      const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
-      const databaseURL = "https://lsm4861tennis-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+    const databaseURL = "https://lsm4861tennis-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-      if (serviceAccount) {
-        const serviceAccountJson = JSON.parse(serviceAccount);
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccountJson),
-          databaseURL: databaseURL,
-        });
-      } else {
-        try {
-          const serviceAccountPath = path.resolve(process.cwd(), "serviceAccountKey.json");
-          if (fs.existsSync(serviceAccountPath)) {
-            const serviceAccountKey = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
-            admin.initializeApp({
-              credential: admin.credential.cert(serviceAccountKey),
-              databaseURL: databaseURL,
-            });
-          } else {
-            admin.initializeApp({
-              databaseURL: databaseURL,
-            });
-          }
-        } catch (fileError) {
-          admin.initializeApp({
-            databaseURL: databaseURL,
-          });
+    if (serviceAccount) {
+      const serviceAccountJson = JSON.parse(serviceAccount);
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccountJson),
+        databaseURL: databaseURL,
+      });
+    } else {
+      // 여러 가능한 파일명 시도
+      const possiblePaths = [
+        path.resolve(process.cwd(), "serviceAccountKey.json"),
+        path.resolve(process.cwd(), "lsm4861tennis-firebase-adminsdk-fbsvc-3dc3f2ecca.json"),
+        path.resolve(__dirname, "../serviceAccountKey.json"),
+        path.resolve(__dirname, "../lsm4861tennis-firebase-adminsdk-fbsvc-3dc3f2ecca.json"),
+      ];
+      
+      let serviceAccountPath: string | null = null;
+      for (const possiblePath of possiblePaths) {
+        if (fs.existsSync(possiblePath)) {
+          serviceAccountPath = possiblePath;
+          console.log(`✅ 키 파일 찾음: ${serviceAccountPath}`);
+          break;
         }
       }
-    } catch (error) {
-      console.error("Firebase Admin 초기화 실패:", error);
-      throw error;
+      
+      if (serviceAccountPath) {
+        const serviceAccountKey = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccountKey),
+          databaseURL: databaseURL,
+        });
+        console.log(`✅ Firebase 초기화 완료 (데이터베이스: ${databaseURL})\n`);
+      } else {
+        console.log("⚠️  키 파일을 찾을 수 없어 기본 인증을 시도합니다...");
+        admin.initializeApp({
+          databaseURL: databaseURL,
+        });
+      }
     }
   } catch (error) {
-    console.error("Firebase Admin 초기화 실패:", error);
+    console.error("❌ Firebase Admin 초기화 실패:", error);
     throw error;
   }
 }
